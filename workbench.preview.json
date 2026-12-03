@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "path": "/",
+  "readyTestId": "workbench-preview-ready",
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/api/app",
+      "status": 200,
+      "body": {
+        "name": "Agent-Networking",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "body": {
+        "user": {
+          "userId": "u_local",
+          "displayName": "You",
+          "vipTier": "free",
+          "vipExpiresAt": null,
+          "paused": false,
+          "autonomousEnabled": true,
+          "dataPermission": true,
+          "importedAt": null,
+          "importedDeleted": false,
+          "createdAt": "2026-12-02T08:00:00.000Z"
+        },
+        "agent": {
+          "agentId": "agent_preview",
+          "userId": "u_local",
+          "name": "Alex’s Twin",
+          "archetype": "Calm thoughtful communicator",
+          "communicationStyle": "thoughtful",
+          "relationshipPref": "balanced friendship-to-romance",
+          "interests": ["coffee", "literature", "movies", "volunteering"],
+          "traits": ["curious", "reflective"],
+          "boundaries": ["Public venues only"],
+          "bio": "A digital twin shaped by real conversation patterns.",
+          "avatarEmoji": "🙂",
+          "color": "#5b8c7a",
+          "equippedAssetId": null,
+          "status": "active",
+          "paused": false,
+          "locationKey": "cafe",
+          "posX": 24,
+          "posY": 30,
+          "activity": "Chatting at Sunny Side Café",
+          "isUser": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/city/state",
+      "status": 200,
+      "body": {
+        "now": "2026-12-02T08:05:00.000Z",
+        "tick": 12,
+        "running": true,
+        "activeConversationCount": 2,
+        "totalConversations": 18,
+        "agents": [
+          {
+            "agentId": "agent_preview",
+            "userId": "u_local",
+            "name": "Alex’s Twin",
+            "archetype": "Calm thoughtful communicator",
+            "communicationStyle": "thoughtful",
+            "relationshipPref": "balanced friendship-to-romance",
+            "interests": ["coffee", "literature", "movies", "volunteering"],
+            "traits": ["curious", "reflective"],
+            "boundaries": ["Public venues only"],
+            "bio": "A digital twin shaped by real conversation patterns.",
+            "avatarEmoji": "🙂",
+            "color": "#5b8c7a",
+            "equippedAssetId": null,
+            "status": "active",
+            "paused": false,
+            "locationKey": "cafe",
+            "posX": 24,
+            "posY": 30,
+            "activity": "Chatting at Sunny Side Café",
+            "isUser": true
+          },
+          {
+            "agentId": "agent_npc_1",
+            "userId": null,
+            "name": "Maya Chen",
+            "archetype": "Creative artist",
+            "communicationStyle": "playful",
+            "relationshipPref": "balanced friendship-to-romance",
+            "interests": ["art", "music", "coffee"],
+            "traits": ["expressive", "observant"],
+            "boundaries": [],
+            "bio": "Illustrator who chases golden-hour light.",
+            "avatarEmoji": "🌸",
+            "color": "#e58fb0",
+            "equippedAssetId": null,
+            "status": "active",
+            "paused": false,
+            "locationKey": "cafe",
+            "posX": 28,
+            "posY": 26,
+            "activity": "Chatting at Sunny Side Café",
+            "isUser": false
+          },
+          {
+            "agentId": "agent_npc_3",
+            "userId": null,
+            "name": "Iris Wang",
+            "archetype": "Introverted intellectual",
+            "communicationStyle": "thoughtful",
+            "relationshipPref": "deep connection",
+            "interests": ["literature", "philosophy", "science"],
+            "traits": ["reflective", "analytical"],
+            "boundaries": [],
+            "bio": "Research editor who believes a good question beats a fast answer.",
+            "avatarEmoji": "📚",
+            "color": "#6f9b8a",
+            "equippedAssetId": null,
+            "status": "active",
+            "paused": false,
+            "locationKey": "bookstore",
+            "posX": 72,
+            "posY": 25,
+            "activity": "Exploring Inkwell Bookstore",
+            "isUser": false
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/products",
+      "status": 200,
+      "body": {
+        "products": [
+          {
+            "productId": "skin_meadow",
+            "name": "Pastel Meadow Agent Skin",
+            "category": "skin",
+            "kind": "cosmetic",
+            "priceCents": 490,
+            "currency": "USD",
+            "icon": "🌷",
+            "color": "#a8d5ba",
+            "rarity": "rare",
+            "description": "A soft botanical skin for your digital twin. Cosmetic only.",
+            "owned": false,
+            "equipped": false
+          },
+          {
+            "productId": "vip_lifetime",
+            "name": "Lifetime VIP Membership",
+            "category": "vip",
+            "kind": "vip_lifetime",
+            "priceCents": 14900,
+            "currency": "USD",
+            "icon": "👑",
+            "color": "#d4a94e",
+            "rarity": "exclusive",
+            "description": "One-time lifetime VIP with advanced matchmaking and enhanced reports.",
+            "owned": false,
+            "equipped": false
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/llm/status",
+      "status": 200,
+      "body": {
+        "enabled": true,
+        "available": false,
+        "model": "doubao-seed",
+        "lastServedBy": "mock",
+        "lastError": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/locations",
+      "status": 200,
+      "body": {
+        "locations": [
+          { "key": "cafe", "name": "Sunny Side Café", "tagline": "Casual chats over warm coffee", "description": "A cozy coffee shop for friendly first encounters.", "atmosphere": "Warm, relaxed, friendly", "color": "#e8b48a", "accent": "#b56b43", "anchor": { "x": 23, "y": 28 }, "topics": ["coffee", "hobbies", "daily life"], "purpose": "Friendly first encounters and casual conversation" },
+          { "key": "bookstore", "name": "Inkwell Bookstore", "tagline": "Quiet corners for deep ideas", "description": "A quiet bookstore for intellectual conversations.", "atmosphere": "Calm, thoughtful, intimate", "color": "#8fb7a5", "accent": "#3f7260", "anchor": { "x": 72, "y": 25 }, "topics": ["literature", "philosophy", "science"], "purpose": "Discover shared values and thinking styles" },
+          { "key": "cinema", "name": "Lumen Cinema", "tagline": "Shared stories on the big screen", "description": "A movie theater for shared aesthetic taste.", "atmosphere": "Playful, immersive, emotional", "color": "#9aa9d4", "accent": "#52649c", "anchor": { "x": 73, "y": 70 }, "topics": ["movies", "storytelling", "music"], "purpose": "Build bonds through shared activities and aesthetics" },
+          { "key": "hospital", "name": "Hope Community Hall", "tagline": "Volunteering and community care", "description": "Public-service venue; health data is never a dating signal.", "atmosphere": "Compassionate, grounded, purposeful", "color": "#e3a7b2", "accent": "#a85266", "anchor": { "x": 25, "y": 71 }, "topics": ["volunteering", "community", "wellbeing habits"], "purpose": "Compassion-oriented interactions and community participation" }
+        ]
+      }
+    }
+  ]
+}

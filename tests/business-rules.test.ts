@@ -1,0 +1,95 @@
+// ABOUTME: Pure business-rule tests: input guards, scoring math and domain formatting. No database access.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  guardAgentCreate, guardConnectionRequest, guardWeights,
+} from '../src/contracts/guards.ts';
+import { scoreDialog, durationScore } from '../src/server/conversation-engine.ts';
+import { formatMinutes, relationshipLabel } from '../src/contracts/domain.ts';
+
+const validAgentBody = {
+  name: 'Alex Twin',
+  archetype: 'Calm thoughtful communicator',
+  communicationStyle: 'thoughtful',
+  relationshipPref: 'deep connection',
+  interests: ['coffee', 'literature'],
+  traits: ['curious'],
+  boundaries: ['public venues only'],
+  bio: 'test bio',
+  avatarEmoji: '🙂',
+  color: '#5b8c7a',
+};
+
+test('agent creation guard accepts a complete profile and rejects broken input', () => {
+  assert.equal(guardAgentCreate(null), null);
+  assert.equal(guardAgentCreate({ ...validAgentBody, name: '   ' }), null);
+  assert.equal(guardAgentCreate({ ...validAgentBody, archetype: 'made-up archetype' }), null);
+  assert.equal(guardAgentCreate({ ...validAgentBody, interests: [] }), null);
+  const parsed = guardAgentCreate(validAgentBody);
+  assert.ok(parsed);
+  assert.equal(parsed?.name, 'Alex Twin');
+  assert.equal(parsed?.color, '#5b8c7a');
+  // invalid colors fall back to the safe default
+  const fallback = guardAgentCreate({ ...validAgentBody, color: 'not-a-color' });
+  assert.equal(fallback?.color, '#5b8c7a');
+});
+
+test('weight guard enforces the 0..1 range and sum-to-one rule', () => {
+  assert.deepEqual(guardWeights({ durationWeight: 0.4, qualityWeight: 0.6 }), { durationWeight: 0.4, qualityWeight: 0.6 });
+  assert.equal(guardWeights({ durationWeight: 0.8, qualityWeight: 0.6 }), null);
+  assert.equal(guardWeights({ durationWeight: -0.2, qualityWeight: 1.2 }), null);
+  assert.equal(guardWeights({ durationWeight: '0.4', qualityWeight: '0.6' }), null);
+});
+
+test('connection request guard requires a target agent id', () => {
+  assert.equal(guardConnectionRequest({ note: 'hi' }), null);
+  assert.deepEqual(
+    guardConnectionRequest({ targetAgentId: 'agent_npc_1', note: 'hello' }),
+    { targetAgentId: 'agent_npc_1', note: 'hello' },
+  );
+});
+
+test('dialog scoring rewards balanced turns, depth cues and continuity', () => {
+  const empty = scoreDialog([], ['coffee']);
+  assert.equal(empty.quality, 0);
+
+  const oneSided = scoreDialog(
+    [
+      { senderId: 'a', content: 'Hi there!', kind: 'dialog' },
+      { senderId: 'a', content: 'I really love the coffee here, it makes me think about life and why routines feel meaningful.', kind: 'dialog' },
+      { senderId: 'a', content: 'Do you come here often? What do you believe makes a great conversation?', kind: 'dialog' },
+    ],
+    ['coffee'],
+  );
+  assert.equal(oneSided.reciprocity, 0);
+
+  const balanced = scoreDialog(
+    [
+      { senderId: 'a', content: 'The coffee here always makes slow mornings feel meaningful, I think that is why I keep returning.', kind: 'dialog' },
+      { senderId: 'b', content: 'I know what you mean! Why do routines feel so comforting? Do you read much philosophy about everyday life?', kind: 'dialog' },
+      { senderId: 'a', content: 'Actually yes — I believe small repeated experiences build the story of who we become.', kind: 'dialog' },
+      { senderId: 'b', content: 'That perspective gives me something to think about on my walk home, thank you.', kind: 'dialog' },
+    ],
+    ['coffee', 'philosophy'],
+  );
+  assert.equal(balanced.reciprocity, 1);
+  assert.ok(balanced.quality > 0.5, `expected quality above 0.5, got ${balanced.quality}`);
+  assert.ok(balanced.depth > 0);
+  assert.ok(balanced.continuity > 0);
+});
+
+test('duration score saturates at the full-scale meaningful conversation length', () => {
+  assert.equal(durationScore(0), 0);
+  assert.equal(durationScore(900), 1);
+  assert.equal(durationScore(450), 0.5);
+  assert.equal(durationScore(99999), 1);
+});
+
+test('domain formatters stay stable for the dashboard', () => {
+  assert.equal(formatMinutes(45), '45s');
+  assert.equal(formatMinutes(150), '2m 30s');
+  assert.equal(relationshipLabel(0), 'Stranger');
+  assert.equal(relationshipLabel(4), 'Trusted bond');
+  assert.equal(relationshipLabel(99), 'Trusted bond');
+});

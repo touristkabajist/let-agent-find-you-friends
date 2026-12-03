@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "appId": "workbench.572957ee-41ad-4fcc-9a6b-57068136848e",
+  "name": "Agent-Networking",
+  "registryName": "agent-networking",
+  "summary": "A cozy virtual city where AI digital twins explore, socialize and discover compatible matches for their humans.",
+  "description": "Agent-Networking is an AI digital-twin dating and social networking prototype set in a SimCity-inspired virtual world. Each user creates an autonomous AI Agent that navigates four city venues (Café, Bookstore, Cinema and community Hospital hall), holds location-aware conversations with other residents, remembers interactions and develops relationships. A weighted compatibility engine (configurable 0.4 duration / 0.6 quality by default) ranks candidates from meaningful conversation evidence; humans always make the final connection decision. Includes onboarding with chat-history import analysis and privacy controls, a live city simulation, matchmaking reports, a cosmetic virtual-goods marketplace, VIP membership tiers, B2B business agents with labeled sponsored content, and a modular Waffo × Pancake payment adapter with server-side verification and webhook structure. External services are mocked behind swappable provider interfaces.",
+  "version": "0.1.0",
+  "sdkVersion": "1.0.0",
+  "runtime": "node22-sqlite-v1",
+  "build": {
+    "profile": "typescript-react-v1",
+    "server": "src/server/index.ts",
+    "ui": "index.html"
+  },
+  "server": "dist/server/index.mjs",
+  "ui": "dist/ui",
+  "migrations": "migrations",
+  "capabilities": [
+    "llm"
+  ],
+  "contributions": [],
+  "dependencies": [],
+  "resources": [],
+  "changelog": "Initial MVP: virtual city with four interactive venues, autonomous digital-twin simulation, location-aware conversation engine, meaningful duration and quality scoring, weighted compatibility reports with human-only connection requests, chat-history import onboarding with privacy controls, activity feed and social memory, cosmetic marketplace, VIP tiers, B2B business partners, and a mock Waffo × Pancake payment flow with server-side verification. Live Agent conversations can now be generated through the Host LLM capability with automatic template-engine fallback when the host is unavailable.",
+  "requires": {
+    "operations": [
+      "llm.listModels"
+    ]
+  }
+}
