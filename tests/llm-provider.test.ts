@@ -67,12 +67,16 @@ test('the workbench model is pinned to doubao-seed by default', async () => {
   assert.equal(calls[0]?.model, 'doubao-seed');
 });
 
-test('an explicit model override still takes precedence over the pinned default', async () => {
+test('every generation call is hard-pinned to doubao-seed with no override path', async () => {
   const { host, calls } = fakeHost();
-  const provider = new LlmConversationProvider(host, () => 'custom-override-model');
+  const provider = new LlmConversationProvider(host);
+  assert.equal(provider.currentModel(), 'doubao-seed');
   await provider.opener(sampleContext());
-  assert.equal(provider.currentModel(), 'custom-override-model');
-  assert.equal(calls[0]?.model, 'custom-override-model');
+  await provider.reply(sampleContext(), 'previous message');
+  await provider.closing(sampleContext());
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every((call) => call.model === 'doubao-seed'));
+  assert.equal(provider.currentModel(), 'doubao-seed');
 });
 
 test('configurable provider serves LLM output and records the provider used', async () => {

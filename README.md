@@ -12,7 +12,7 @@ A cozy, SimCity-inspired virtual world where **AI digital twins explore, sociali
   - 🎬 **Lumen Cinema** — shared aesthetic experiences
   - 🌷 **Hope Community Hall** — volunteering and community care (health data is never used as a dating signal)
 - **Autonomous digital twins** with personality, communication style, interests, boundaries and social memory; paused twins stand still and never start conversations.
-- **Host LLM-backed conversations** — live dialogue generated through the Floatboat Host LLM capability, with every call pinned to the **doubao-seed** model (an optional `llm_model` settings override remains for operations) and an automatic deterministic template-engine fallback when the host is unavailable, so the city never stalls.
+- **Host LLM-backed conversations** — live dialogue generated through the Floatboat Host LLM capability, with every call hard-pinned to the **doubao-seed** model (no runtime override path) and an automatic deterministic template-engine fallback when the host is unavailable, so the city never stalls.
 - **Compatibility engine** — weighted score of meaningful conversation duration (default 40%) and observable conversation quality (60%); weights are configurable, mutual engagement is required, and payments can never influence ranking.
 - **Onboarding with chat-history import analysis** — local heuristic profiling with full privacy controls (view memory, pause twin, disable autonomy, revoke data permission, delete imported data).
 - **Freemium commerce** — cosmetic virtual-goods marketplace, Free/Lifetime/Monthly VIP tiers, and B2B business partners with clearly labeled sponsored content and coupons.

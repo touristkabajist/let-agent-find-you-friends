@@ -15,16 +15,12 @@ import {
   DEFAULT_WORKBENCH_MODEL,
   LlmConversationProvider,
   SETTING_LLM_ENABLED,
-  SETTING_LLM_MODEL,
 } from './llm-provider';
 
 const app = await createWorkbenchServer(import.meta.url);
 
 // Live dialogue prefers the Host LLM capability and degrades to the template engine.
-const llmProvider = new LlmConversationProvider(
-  app.host,
-  () => getSetting<string | null>(app.database, SETTING_LLM_MODEL, null),
-);
+const llmProvider = new LlmConversationProvider(app.host);
 const conversationProvider = new ConfigurableConversationProvider(
   {
     getSetting: <T,>(key: string, fallback: T): T => getSetting(app.database, key, fallback),
@@ -42,11 +38,10 @@ registerSocialRoutes(app);
 registerCommerceRoutes(app);
 registerLlmRoutes(app, conversationProvider);
 
-// Surface the configured model (pinned to doubao-seed by default) for operational visibility.
-const modelOverride = getSetting<string | null>(app.database, SETTING_LLM_MODEL, null);
+// Surface the hard-pinned model for operational visibility.
 const llmEnabled = getSetting<boolean>(app.database, SETTING_LLM_ENABLED, true);
 process.stdout.write(
-  `agent-networking listening; conversation engine: llm=${llmEnabled ? 'on' : 'off'} model=${modelOverride ?? DEFAULT_WORKBENCH_MODEL}\n`,
+  `agent-networking listening; conversation engine: llm=${llmEnabled ? 'on' : 'off'} model=${DEFAULT_WORKBENCH_MODEL}\n`,
 );
 
 engine.start();

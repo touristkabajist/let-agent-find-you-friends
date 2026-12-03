@@ -12,9 +12,8 @@ import {
 } from './conversation-engine.ts';
 
 export const SETTING_LLM_ENABLED = 'llm_enabled';
-export const SETTING_LLM_MODEL = 'llm_model';
 
-/** Every Host LLM call in this workbench is pinned to this model unless an explicit settings override exists. */
+/** Every Host LLM call in this workbench is hard-pinned to this model. */
 export const DEFAULT_WORKBENCH_MODEL = 'doubao-seed';
 
 /** Minimal settings surface so the provider can be unit-tested without a database. */
@@ -56,13 +55,10 @@ const SYSTEM_PROMPT = [
 
 export class LlmConversationProvider implements ConversationProvider {
   readonly name = 'host-llm-provider-v1';
-  private resolvedModel: string | null = null;
   private readonly host: HostClient;
-  private readonly getModelOverride?: () => string | null;
 
-  constructor(host: HostClient, getModelOverride?: () => string | null) {
+  constructor(host: HostClient) {
     this.host = host;
-    this.getModelOverride = getModelOverride;
   }
 
   async opener(ctx: DialogContext): Promise<string> {
@@ -86,18 +82,18 @@ export class LlmConversationProvider implements ConversationProvider {
   /** Connectivity/self-test used by the UI status card. Always hits the LLM directly. */
   async testGeneration(): Promise<LlmTestResult> {
     try {
-      const model = this.resolveModel();
       const text = await this.generate(
         'As a gentle, thoughtful digital twin at a cozy bookstore, write one short friendly greeting to a new acquaintance.',
       );
-      return { ok: true, text, model };
+      return { ok: true, text, model: DEFAULT_WORKBENCH_MODEL };
     } catch (error) {
       return { ok: false, error: errorMessage(error) };
     }
   }
 
-  currentModel(): string | null {
-    return this.resolvedModel;
+  /** The conversation engine has exactly one model: doubao-seed. */
+  currentModel(): string {
+    return DEFAULT_WORKBENCH_MODEL;
   }
 
   private basePrompt(ctx: DialogContext, task: string): string {
@@ -129,10 +125,9 @@ export class LlmConversationProvider implements ConversationProvider {
   }
 
   private async generate(prompt: string): Promise<string> {
-    const model = this.resolveModel();
     const result = (await this.host.llm.generateText(
       {
-        model,
+        model: DEFAULT_WORKBENCH_MODEL,
         system: SYSTEM_PROMPT,
         prompt,
         temperature: 0.85,
@@ -141,18 +136,6 @@ export class LlmConversationProvider implements ConversationProvider {
       { timeoutMs: 30_000 },
     )) as GenerateResultShape;
     return sanitizeLlmText(result.text);
-  }
-
-  /**
-   * Model resolution is pinned: the optional settings override wins, otherwise every
-   * call uses DEFAULT_WORKBENCH_MODEL (doubao-seed). The host catalog is intentionally
-   * not consulted so the workbench never silently drifts to another model.
-   */
-  private resolveModel(): string {
-    if (!this.resolvedModel) {
-      this.resolvedModel = this.getModelOverride?.() ?? DEFAULT_WORKBENCH_MODEL;
-    }
-    return this.resolvedModel;
   }
 }
 
