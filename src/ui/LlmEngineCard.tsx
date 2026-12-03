@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Cpu, FlaskConical, LoaderCircle, Sparkles, TriangleAlert } from 'lucide-react';
 import { api, type LlmStatus, type LlmTestResult } from './api';
+import { useI18n } from './i18n';
 
 export function LlmEngineCard() {
+  const { t } = useI18n();
   const [status, setStatus] = useState<LlmStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const [toggling, setToggling] = useState(false);
@@ -44,7 +46,7 @@ export function LlmEngineCard() {
       setTestResult(await api.post<LlmTestResult>('/api/llm/test'));
       await load();
     } catch (error) {
-      setTestResult({ ok: false, error: error instanceof Error ? error.message : 'Test failed' });
+      setTestResult({ ok: false, error: error instanceof Error ? error.message : t('llm.testFailed') });
     } finally {
       setTesting(false);
     }
@@ -53,35 +55,36 @@ export function LlmEngineCard() {
   return (
     <section className="card">
       <div className="card-head">
-        <h3 className="card-title"><Cpu size={16} aria-hidden="true" /> Conversation engine</h3>
+        <h3 className="card-title"><Cpu size={16} aria-hidden="true" /> {t('llm.title')}</h3>
         {status && (
           <span className={`status-tag ${status.available ? 'status-ok' : 'status-warn'}`}>
             {status.available ? <Sparkles size={13} aria-hidden="true" /> : <TriangleAlert size={13} aria-hidden="true" />}
-            {status.enabled ? (status.available ? 'Host LLM live' : 'Template fallback') : 'Templates only'}
+            {status.enabled ? (status.available ? t('llm.live') : t('llm.fallback')) : t('llm.templatesOnly')}
           </span>
         )}
       </div>
 
-      {failed && <p className="error-text" role="alert">Engine status unavailable. <button type="button" className="link-button" onClick={load}>Retry</button></p>}
+      {failed && <p className="error-text" role="alert">{t('llm.unavailable')} <button type="button" className="link-button" onClick={load}>{t('common.retry')}</button></p>}
 
       {status && (
         <>
           <div className="toggle-row">
             <div>
-              <strong>Generate dialogue with the Host LLM</strong>
+              <strong>{t('llm.toggleLabel')}</strong>
+              <p className="muted small">{t('llm.toggleHint')}</p>
               <p className="muted small">
-                Live model output for resident conversations. Failures fall back automatically to the offline template engine, so the city never stalls.
+                {t('llm.modelLine', {
+                  model: status.model ?? 'doubao-seed',
+                  by: status.lastServedBy === 'llm' ? t('llm.byLlm') : t('llm.byMock'),
+                })}
               </p>
-              <p className="muted small">
-                Model: {status.model ?? 'doubao-seed'} · Last message served by: {status.lastServedBy === 'llm' ? 'Host LLM' : 'template fallback'}
-              </p>
-              {status.lastError && <p className="error-text small">Last fallback reason: {status.lastError}</p>}
+              {status.lastError && <p className="error-text small">{t('llm.lastError', { reason: status.lastError })}</p>}
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={status.enabled}
-              aria-label="Generate dialogue with the Host LLM"
+              aria-label={t('llm.toggleLabel')}
               className={`switch ${status.enabled ? 'switch-on' : ''}`}
               disabled={toggling}
               onClick={() => void toggleMode()}
@@ -93,13 +96,13 @@ export function LlmEngineCard() {
           <div className="llm-test">
             <button type="button" className="secondary-button compact" disabled={testing} onClick={() => void runTest()}>
               {testing ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <FlaskConical size={15} aria-hidden="true" />}
-              Test LLM generation
+              {t('llm.testButton')}
             </button>
             {testResult && (
               <div className={`test-result ${testResult.ok ? 'test-ok' : 'test-fail'}`}>
                 {testResult.ok
                   ? <p>“{testResult.text}” <span className="muted small">· {testResult.model ?? 'doubao-seed'}</span></p>
-                  : <p className="error-text">LLM unavailable: {testResult.error} — template fallback will serve conversations.</p>}
+                  : <p className="error-text">{t('llm.testUnavailable', { error: testResult.error ?? '' })}</p>}
               </div>
             )}
           </div>

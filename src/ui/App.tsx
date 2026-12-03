@@ -1,11 +1,12 @@
-// ABOUTME: App shell: bootstrap, onboarding gate, dashboard navigation and live city polling.
+// ABOUTME: App shell: bootstrap, onboarding gate, dashboard navigation, language switch and live city polling.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity as ActivityIcon, Bot, CircleAlert, Crown, Heart, Map as MapIcon, ShoppingBag,
+  Activity as ActivityIcon, Bot, CircleAlert, Crown, Heart, Languages, Map as MapIcon, ShoppingBag,
 } from 'lucide-react';
 import type { CityState, ProductView } from '../contracts/domain';
 import { api, type MeResponse, type ProductsResponse } from './api';
+import { useI18n, type Lang } from './i18n';
 import { Onboarding } from './Onboarding';
 import { CityMap } from './CityMap';
 import { TwinPanel } from './TwinPanel';
@@ -17,7 +18,32 @@ type View = 'city' | 'twin' | 'matches' | 'activity' | 'commerce';
 
 const POLL_MS = 2500;
 
+function LanguageSwitcher() {
+  const { lang, setLang, t } = useI18n();
+  const options: Array<{ value: Lang; label: string }> = [
+    { value: 'en', label: 'EN' },
+    { value: 'zh', label: '中文' },
+  ];
+  return (
+    <div className="lang-switch" role="group" aria-label={t('app.switchLang')}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={`lang-option ${lang === option.value ? 'lang-option-active' : ''}`}
+          aria-pressed={lang === option.value}
+          onClick={() => setLang(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+      <Languages size={14} aria-hidden="true" className="lang-icon" />
+    </div>
+  );
+}
+
 export function App() {
+  const { t } = useI18n();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [city, setCity] = useState<CityState | null>(null);
   const [products, setProducts] = useState<ProductView[]>([]);
@@ -58,11 +84,11 @@ export function App() {
           await Promise.all([refreshCity(), reloadProducts()]);
         }
       } catch (error) {
-        if (!cancelled) setBootError(error instanceof Error ? error.message : 'Failed to start the app.');
+        if (!cancelled) setBootError(error instanceof Error ? error.message : t('app.bootFailed'));
       }
     })();
     return () => { cancelled = true; };
-  }, [reloadMe, refreshCity, reloadProducts]);
+  }, [reloadMe, refreshCity, reloadProducts, t]);
 
   useEffect(() => {
     if (!me?.agent) return;
@@ -97,7 +123,7 @@ export function App() {
         <div className="empty-state">
           <CircleAlert size={28} aria-hidden="true" />
           <p>{bootError}</p>
-          <button type="button" className="secondary-button" onClick={() => window.location.reload()}>Reload</button>
+          <button type="button" className="secondary-button" onClick={() => window.location.reload()}>{t('app.reload')}</button>
         </div>
       </main>
     );
@@ -105,13 +131,14 @@ export function App() {
   if (!me) {
     return (
       <main className="app-shell">
-        <div className="loading-state"><Bot size={26} className="gentle-bounce" aria-hidden="true" /> Waking up the city…</div>
+        <div className="loading-state"><Bot size={26} className="gentle-bounce" aria-hidden="true" /> {t('app.waking')}</div>
       </main>
     );
   }
   if (!me.agent) {
     return (
       <main className="app-shell" data-test-id="workbench-preview-ready">
+        <LanguageSwitcher />
         <Onboarding onCreated={handleCreated} />
       </main>
     );
@@ -126,19 +153,20 @@ export function App() {
           <span className="brand-mark" aria-hidden="true">🏙️</span>
           <div>
             <strong>Agent-Networking</strong>
-            <span className="brand-sub">digital twin city</span>
+            <span className="brand-sub">{t('app.brandSub')}</span>
           </div>
         </div>
+        <LanguageSwitcher />
         <nav className="nav-list" aria-label="Main navigation">
-          <NavButton icon={<MapIcon size={18} />} label="Social World" active={view === 'city'} onClick={() => setView('city')} />
-          <NavButton icon={<Bot size={18} />} label="My Digital Twin" active={view === 'twin'} onClick={() => setView('twin')} />
-          <NavButton icon={<Heart size={18} />} label="My Matches" active={view === 'matches'} onClick={() => setView('matches')} />
-          <NavButton icon={<ActivityIcon size={18} />} label="Social Activity" active={view === 'activity'} onClick={() => setView('activity')} />
-          <NavButton icon={<ShoppingBag size={18} />} label="Market & VIP" active={view === 'commerce'} onClick={() => setView('commerce')} />
+          <NavButton icon={<MapIcon size={18} />} label={t('app.navCity')} active={view === 'city'} onClick={() => setView('city')} />
+          <NavButton icon={<Bot size={18} />} label={t('app.navTwin')} active={view === 'twin'} onClick={() => setView('twin')} />
+          <NavButton icon={<Heart size={18} />} label={t('app.navMatches')} active={view === 'matches'} onClick={() => setView('matches')} />
+          <NavButton icon={<ActivityIcon size={18} />} label={t('app.navActivity')} active={view === 'activity'} onClick={() => setView('activity')} />
+          <NavButton icon={<ShoppingBag size={18} />} label={t('app.navCommerce')} active={view === 'commerce'} onClick={() => setView('commerce')} />
         </nav>
         <div className="sidebar-footer">
           <span className={`live-dot ${city?.running ? 'live-on' : ''}`} aria-hidden="true" />
-          <span className="muted small">{city?.running ? 'Simulation live' : 'Simulation paused'}</span>
+          <span className="muted small">{city?.running ? t('app.simLive') : t('app.simPaused')}</span>
           {isVip && <span className="vip-badge"><Crown size={13} aria-hidden="true" /> {me.user.vipTier} VIP</span>}
         </div>
       </aside>

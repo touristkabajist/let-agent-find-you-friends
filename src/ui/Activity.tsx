@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import type { FeedItemView } from '../contracts/domain';
 import { api } from './api';
-import { timeAgo } from './messages';
+import { useI18n } from './i18n';
 
 const KIND_ICON: Record<FeedItemView['kind'], typeof Users> = {
   meeting: Users,
@@ -18,6 +18,7 @@ const KIND_ICON: Record<FeedItemView['kind'], typeof Users> = {
 };
 
 export function Activity() {
+  const { t, timeAgo, enumLabel } = useI18n();
   const [feed, setFeed] = useState<FeedItemView[]>([]);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -39,12 +40,12 @@ export function Activity() {
     void load();
   }, [load]);
 
-  if (loading) return <div className="loading-state"><LoaderCircle size={22} className="spin" aria-hidden="true" /> Loading activity…</div>;
+  if (loading) return <div className="loading-state"><LoaderCircle size={22} className="spin" aria-hidden="true" /> {t('activity.loading')}</div>;
   if (failed) {
     return (
       <div className="empty-state">
-        <p>Activity feed unavailable.</p>
-        <button type="button" className="secondary-button" onClick={load}>Retry</button>
+        <p>{t('activity.unavailable')}</p>
+        <button type="button" className="secondary-button" onClick={load}>{t('common.retry')}</button>
       </div>
     );
   }
@@ -53,11 +54,11 @@ export function Activity() {
     <div className="activity-view">
       <div className="view-head">
         <div>
-          <h2>Your twin’s day in the city</h2>
-          <p className="muted">Every meeting, meaningful talk and relationship milestone your digital twin creates while exploring.</p>
+          <h2>{t('activity.title')}</h2>
+          <p className="muted">{t('activity.subtitle')}</p>
         </div>
-        <button type="button" className="ghost-button compact" onClick={load} aria-label="Refresh feed">
-          <RefreshCw size={15} aria-hidden="true" /> Refresh
+        <button type="button" className="ghost-button compact" onClick={load} aria-label={t('activity.refreshAria')}>
+          <RefreshCw size={15} aria-hidden="true" /> {t('activity.refresh')}
         </button>
       </div>
       <ol className="feed-list">
@@ -70,11 +71,11 @@ export function Activity() {
                 <p>{item.text}</p>
                 <time dateTime={item.createdAt}>{timeAgo(item.createdAt)}</time>
               </div>
-              <span className="feed-kind">{item.kind}</span>
+              <span className="feed-kind">{enumLabel('feedKind', item.kind)}</span>
             </li>
           );
         })}
-        {feed.length === 0 && <li className="muted">No activity yet — the city comes alive as residents start talking.</li>}
+        {feed.length === 0 && <li className="muted">{t('activity.empty')}</li>}
       </ol>
     </div>
   );

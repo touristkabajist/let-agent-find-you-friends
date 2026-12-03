@@ -1,9 +1,14 @@
-// ABOUTME: 挂载工作台页面，业务展示在组件中维护。
+// ABOUTME: Mounts the workbench page inside the i18n provider.
 
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { I18nProvider } from './i18n';
 import './style.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('APP_ROOT_MISSING');
-createRoot(container).render(<App />);
+createRoot(container).render(
+  <I18nProvider>
+    <App />
+  </I18nProvider>,
+);

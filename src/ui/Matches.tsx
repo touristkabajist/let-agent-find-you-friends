@@ -5,11 +5,12 @@ import {
   Crown, Heart, HeartHandshake, LoaderCircle, Lock, MessageCircle, Send, Settings2, Sparkles, X,
 } from 'lucide-react';
 import {
-  formatMinutes, relationshipLabel, type CompatibilityWeights, type ConnectionRequestView, type MatchReport,
+  formatMinutes, type CompatibilityWeights, type ConnectionRequestView, type MatchReport,
 } from '../contracts/domain';
 import {
   api, type ConnectionsResponse, type ConversationsResponse, type MatchesResponse,
 } from './api';
+import { useI18n } from './i18n';
 
 interface MatchesProps {
   isVip: boolean;
@@ -17,6 +18,7 @@ interface MatchesProps {
 }
 
 export function Matches({ isVip, onOpenVip }: MatchesProps) {
+  const { t } = useI18n();
   const [data, setData] = useState<MatchesResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<MatchReport | null>(null);
@@ -38,12 +40,12 @@ export function Matches({ isVip, onOpenVip }: MatchesProps) {
   if (failed) {
     return (
       <div className="empty-state">
-        <p>Matchmaking engine unavailable.</p>
-        <button type="button" className="secondary-button" onClick={load}>Retry</button>
+        <p>{t('matches.engineFailed')}</p>
+        <button type="button" className="secondary-button" onClick={load}>{t('common.retry')}</button>
       </div>
     );
   }
-  if (!data) return <div className="loading-state"><LoaderCircle size={22} className="spin" aria-hidden="true" /> Ranking compatibility…</div>;
+  if (!data) return <div className="loading-state"><LoaderCircle size={22} className="spin" aria-hidden="true" /> {t('matches.ranking')}</div>;
 
   const freeLimit = 3;
   const visible = isVip ? data.reports : data.reports.slice(0, freeLimit);
@@ -52,14 +54,16 @@ export function Matches({ isVip, onOpenVip }: MatchesProps) {
     <div className="matches-view">
       <div className="view-head">
         <div>
-          <h2>Compatibility discovered by your twin</h2>
+          <h2>{t('matches.title')}</h2>
           <p className="muted">
-            Score = {Math.round(data.weights.durationWeight * 100)}% meaningful duration + {Math.round(data.weights.qualityWeight * 100)}% conversation quality.
-            High scores require mutual engagement — payments never influence ranking.
+            {t('matches.formula', {
+              d: Math.round(data.weights.durationWeight * 100),
+              q: Math.round(data.weights.qualityWeight * 100),
+            })}
           </p>
         </div>
         <button type="button" className="ghost-button compact" onClick={() => setWeightsOpen((value) => !value)}>
-          <Settings2 size={15} aria-hidden="true" /> Engine weights
+          <Settings2 size={15} aria-hidden="true" /> {t('matches.weightsButton')}
         </button>
       </div>
 
@@ -69,10 +73,10 @@ export function Matches({ isVip, onOpenVip }: MatchesProps) {
         <div className="upsell-banner">
           <Crown size={20} aria-hidden="true" />
           <div>
-            <strong>Free plan shows the top {freeLimit} matches with basic scores.</strong>
-            <p className="muted small">VIP unlocks full reports: recommendation reasons, sub-scores, activity ideas and the complete ranking.</p>
+            <strong>{t('matches.freeBanner', { n: freeLimit })}</strong>
+            <p className="muted small">{t('matches.freeBannerBody')}</p>
           </div>
-          <button type="button" className="primary-button compact" onClick={onOpenVip}>Explore VIP</button>
+          <button type="button" className="primary-button compact" onClick={onOpenVip}>{t('matches.exploreVip')}</button>
         </div>
       )}
 
@@ -83,8 +87,8 @@ export function Matches({ isVip, onOpenVip }: MatchesProps) {
         {!isVip && data.reports.length > freeLimit && (
           <div className="locked-card">
             <Lock size={18} aria-hidden="true" />
-            <span>{data.reports.length - freeLimit} more candidates are part of the full VIP report.</span>
-            <button type="button" className="secondary-button compact" onClick={onOpenVip}>See VIP options</button>
+            <span>{t('matches.locked', { n: data.reports.length - freeLimit })}</span>
+            <button type="button" className="secondary-button compact" onClick={onOpenVip}>{t('matches.seeVip')}</button>
           </div>
         )}
       </div>
@@ -109,6 +113,7 @@ function scoreTone(score: number): string {
 }
 
 function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; rank: number; detailed: boolean; onOpen: () => void }) {
+  const { t, relationship, archetypeLabel } = useI18n();
   return (
     <button type="button" className="card match-card" onClick={onOpen}>
       <div className="match-rank">#{rank}</div>
@@ -117,12 +122,17 @@ function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; ra
         <div className="title-row">
           <strong>{report.name}</strong>
           {report.mutualInterest && (
-            <span className="status-tag status-ok"><HeartHandshake size={13} aria-hidden="true" /> Mutual interest</span>
+            <span className="status-tag status-ok"><HeartHandshake size={13} aria-hidden="true" /> {t('matches.mutualInterest')}</span>
           )}
-          {report.connectionStatus === 'accepted' && <span className="status-tag status-info">Connection accepted</span>}
-          {report.connectionStatus === 'pending' && <span className="status-tag status-warn">Request pending</span>}
+          {report.connectionStatus === 'accepted' && <span className="status-tag status-info">{t('matches.connectionAccepted')}</span>}
+          {report.connectionStatus === 'pending' && <span className="status-tag status-warn">{t('matches.requestPending')}</span>}
         </div>
-        <p className="muted small">{report.archetype} · {relationshipLabel(report.relationshipLevel)} · {report.conversationCount} conversations · {formatMinutes(report.meaningfulSeconds)} meaningful talk</p>
+        <p className="muted small">{t('matches.cardMeta', {
+          archetype: archetypeLabel(report.archetype),
+          relationship: relationship(report.relationshipLevel),
+          n: report.conversationCount,
+          duration: formatMinutes(report.meaningfulSeconds),
+        })}</p>
         <div className="chip-row">
           {report.sharedInterests.slice(0, 5).map((interest) => <span key={interest} className="chip chip-static">{interest}</span>)}
         </div>
@@ -130,13 +140,14 @@ function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; ra
       </div>
       <div className={`match-score ${scoreTone(report.compatibilityScore)}`}>
         <span className="score-number">{report.compatibilityScore}</span>
-        <span className="score-label">compatibility</span>
+        <span className="score-label">{t('matches.compatibility')}</span>
       </div>
     </button>
   );
 }
 
 function WeightsEditor({ weights, onSaved }: { weights: CompatibilityWeights; onSaved: () => void }) {
+  const { t } = useI18n();
   const [duration, setDuration] = useState(Math.round(weights.durationWeight * 100));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -149,29 +160,29 @@ function WeightsEditor({ weights, onSaved }: { weights: CompatibilityWeights; on
       await api.put('/api/settings/weights', { durationWeight: duration / 100, qualityWeight: quality / 100 });
       onSaved();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not save weights.');
+      setError(caught instanceof Error ? caught.message : t('matches.weightsFailed'));
       setSaving(false);
     }
   }
 
   return (
     <section className="card weights-card">
-      <h3 className="card-title"><Settings2 size={16} aria-hidden="true" /> Configurable compatibility weights</h3>
+      <h3 className="card-title"><Settings2 size={16} aria-hidden="true" /> {t('matches.weightsTitle')}</h3>
       <div className="weights-controls">
         <label>
-          Duration weight <strong>{duration}%</strong>
+          {t('matches.durationWeight')} <strong>{duration}%</strong>
           <input type="range" min="0" max="100" step="5" value={duration}
             onChange={(event) => setDuration(Number(event.target.value))} />
         </label>
         <label>
-          Quality weight <strong>{quality}%</strong>
+          {t('matches.qualityWeight')} <strong>{quality}%</strong>
           <input type="range" readOnly value={quality} />
         </label>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       <button type="button" className="primary-button compact" disabled={saving} onClick={save}>
         {saving ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
-        Apply weights
+        {t('matches.applyWeights')}
       </button>
     </section>
   );
@@ -181,6 +192,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
   report: MatchReport; detailed: boolean;
   onClose: () => void; onChanged: () => void; onOpenVip: () => void;
 }) {
+  const { t, relationship, archetypeLabel, interestLabel } = useI18n();
   const [history, setHistory] = useState<ConversationsResponse | null>(null);
   const [requests, setRequests] = useState<ConnectionRequestView[]>([]);
   const [note, setNote] = useState('');
@@ -215,7 +227,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
       await loadDetails();
       onChanged();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not send the request.');
+      setError(caught instanceof Error ? caught.message : t('matches.sendFailed'));
     } finally {
       setBusy(false);
     }
@@ -230,7 +242,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
       await loadDetails();
       onChanged();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not update the request.');
+      setError(caught instanceof Error ? caught.message : t('matches.responseFailed'));
     } finally {
       setBusy(false);
     }
@@ -249,44 +261,44 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
             <span className="match-avatar large" style={{ '--agent-color': report.color } as React.CSSProperties} aria-hidden="true">{report.avatarEmoji}</span>
             <div>
               <h2>{report.name}</h2>
-              <p className="muted">{report.archetype} · {report.bio || 'A resident of the city'}</p>
+              <p className="muted">{archetypeLabel(report.archetype)} · {report.bio || t('matches.residentFallback')}</p>
             </div>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}><X size={18} /></button>
         </header>
 
         <div className="modal-body">
           <div className={`report-score ${scoreTone(report.compatibilityScore)}`}>
             <span className="score-number huge">{report.compatibilityScore}</span>
-            <span className="score-label">overall compatibility</span>
+            <span className="score-label">{t('matches.overallScore')}</span>
           </div>
 
           {!detailed && (
             <div className="locked-card vertical">
               <Crown size={18} aria-hidden="true" />
-              <span>Full recommendation reasons, sub-scores and real-world activity ideas are VIP reports.</span>
-              <button type="button" className="secondary-button compact" onClick={onOpenVip}>Open VIP membership</button>
+              <span>{t('matches.vipLocked')}</span>
+              <button type="button" className="secondary-button compact" onClick={onOpenVip}>{t('matches.openVip')}</button>
             </div>
           )}
 
           <div className="report-grid">
             <section className="detail-section">
-              <h3>Evidence</h3>
+              <h3>{t('matches.evidence')}</h3>
               <ul className="report-facts">
-                <li>Meaningful conversation time <strong>{formatMinutes(totalDuration || report.meaningfulSeconds)}</strong></li>
-                <li>Conversations on record <strong>{report.conversationCount}</strong></li>
-                <li>Relationship stage <strong>{relationshipLabel(report.relationshipLevel)}</strong></li>
-                <li>Mutual twin interest <strong>{report.mutualInterest ? 'Yes — both sides' : 'Not yet'}</strong></li>
+                <li>{t('matches.meaningfulTime')} <strong>{formatMinutes(totalDuration || report.meaningfulSeconds)}</strong></li>
+                <li>{t('matches.conversationsRecord')} <strong>{report.conversationCount}</strong></li>
+                <li>{t('matches.relationshipStage')} <strong>{relationship(report.relationshipLevel)}</strong></li>
+                <li>{t('matches.mutualTwin')} <strong>{report.mutualInterest ? t('matches.mutualYes') : t('matches.mutualNo')}</strong></li>
               </ul>
               {detailed && (
                 <>
                   <div className="subscore-row">
-                    <span>Duration score</span>
+                    <span>{t('matches.durationScore')}</span>
                     <div className="meter"><div style={{ width: `${report.durationScore}%` }} /></div>
                     <strong>{report.durationScore}</strong>
                   </div>
                   <div className="subscore-row">
-                    <span>Quality score</span>
+                    <span>{t('matches.qualityScore')}</span>
                     <div className="meter meter-quality"><div style={{ width: `${report.qualityScore}%` }} /></div>
                     <strong>{report.qualityScore}</strong>
                   </div>
@@ -295,14 +307,14 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
             </section>
 
             <section className="detail-section">
-              <h3>Shared interests &amp; topics</h3>
+              <h3>{t('matches.sharedTitle')}</h3>
               <div className="chip-row">
-                {report.sharedInterests.map((interest) => <span key={interest} className="chip chip-static">{interest}</span>)}
-                {report.sharedInterests.length === 0 && <span className="muted small">No overlap recorded yet.</span>}
+                {report.sharedInterests.map((interest) => <span key={interest} className="chip chip-static">{interestLabel(interest)}</span>)}
+                {report.sharedInterests.length === 0 && <span className="muted small">{t('matches.noOverlap')}</span>}
               </div>
               {detailed && report.engagingTopics.length > 0 && (
                 <>
-                  <h4 className="mini-title">Most engaging topics</h4>
+                  <h4 className="mini-title">{t('matches.engagingTopics')}</h4>
                   <div className="chip-row">
                     {report.engagingTopics.map((topic) => <span key={topic} className="chip chip-on">#{topic}</span>)}
                   </div>
@@ -313,7 +325,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
 
           {detailed && report.reasons.length > 0 && (
             <section className="detail-section">
-              <h3><Heart size={16} aria-hidden="true" /> Why we recommend {report.name}</h3>
+              <h3><Heart size={16} aria-hidden="true" /> {t('matches.whyTitle', { name: report.name })}</h3>
               <ul className="reason-list">
                 {report.reasons.map((reason) => <li key={reason}>{reason}</li>)}
               </ul>
@@ -322,7 +334,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
 
           {detailed && report.suggestedActivities.length > 0 && (
             <section className="detail-section">
-              <h3>Suggested real-world activities</h3>
+              <h3>{t('matches.activitiesTitle')}</h3>
               <ul className="reason-list">
                 {report.suggestedActivities.map((activity) => <li key={activity}>{activity}</li>)}
               </ul>
@@ -330,7 +342,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
           )}
 
           <section className="detail-section">
-            <h3><MessageCircle size={16} aria-hidden="true" /> Conversation history</h3>
+            <h3><MessageCircle size={16} aria-hidden="true" /> {t('matches.historyTitle')}</h3>
             <div className="history-list">
               {(history?.conversations ?? []).slice(-3).map((conversation) => (
                 <details key={conversation.conversationId} className="history-item">
@@ -347,26 +359,24 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
                   </div>
                 </details>
               ))}
-              {(history?.conversations.length ?? 0) === 0 && <p className="muted">No conversations yet.</p>}
+              {(history?.conversations.length ?? 0) === 0 && <p className="muted">{t('matches.noHistory')}</p>}
             </div>
           </section>
 
           <section className="detail-section connection-box">
-            <h3><Send size={16} aria-hidden="true" /> Real-world connection</h3>
-            <p className="muted small">
-              Agents never start relationships for you. This request is the only bridge from the virtual city to real contact, and you stay in control.
-            </p>
+            <h3><Send size={16} aria-hidden="true" /> {t('matches.connectionTitle')}</h3>
+            <p className="muted small">{t('matches.connectionBody')}</p>
             {latestRequest ? (
               <div className={`request-status request-${latestRequest.status}`}>
-                <strong>Request {latestRequest.status}</strong>
+                <strong>{t('matches.requestStatus', { status: latestRequest.status })}</strong>
                 {latestRequest.note && <p className="small">“{latestRequest.note}”</p>}
                 {latestRequest.status === 'pending' && (
                   <div className="button-row">
                     <button type="button" className="secondary-button compact" disabled={busy} onClick={() => void simulateResponse(true)}>
-                      Simulate acceptance (demo)
+                      {t('matches.simulateAccept')}
                     </button>
                     <button type="button" className="danger-button compact" disabled={busy} onClick={() => void simulateResponse(false)}>
-                      Simulate decline (demo)
+                      {t('matches.simulateDecline')}
                     </button>
                   </div>
                 )}
@@ -376,14 +386,14 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
                 <textarea
                   className="text-area"
                   rows={2}
-                  placeholder="A short note for the other human (optional)…"
+                  placeholder={t('matches.notePlaceholder')}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                 />
                 {error && <p className="error-text" role="alert">{error}</p>}
                 <button type="button" className="primary-button compact" disabled={busy} onClick={sendRequest}>
                   {busy ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <HeartHandshake size={15} aria-hidden="true" />}
-                  Send connection request
+                  {t('matches.sendRequest')}
                 </button>
               </>
             )}

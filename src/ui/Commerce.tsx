@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { formatPrice, type BusinessView, type CheckoutSession, type ProductView, type UserProfileView } from '../contracts/domain';
 import { api, type BusinessesResponse, type ProductsResponse } from './api';
+import { useI18n } from './i18n';
 
 type CommerceTab = 'market' | 'vip' | 'partners';
 
@@ -15,21 +16,22 @@ interface CommerceProps {
 }
 
 export function Commerce({ user, onChanged }: CommerceProps) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<CommerceTab>('market');
   return (
     <div className="commerce-view">
       <div className="segmented" role="tablist" aria-label="Commerce sections">
         <button type="button" role="tab" aria-selected={tab === 'market'}
           className={tab === 'market' ? 'segment-on' : ''} onClick={() => setTab('market')}>
-          <ShoppingBag size={16} aria-hidden="true" /> Marketplace
+          <ShoppingBag size={16} aria-hidden="true" /> {t('commerce.tabMarket')}
         </button>
         <button type="button" role="tab" aria-selected={tab === 'vip'}
           className={tab === 'vip' ? 'segment-on' : ''} onClick={() => setTab('vip')}>
-          <Crown size={16} aria-hidden="true" /> VIP membership
+          <Crown size={16} aria-hidden="true" /> {t('commerce.tabVip')}
         </button>
         <button type="button" role="tab" aria-selected={tab === 'partners'}
           className={tab === 'partners' ? 'segment-on' : ''} onClick={() => setTab('partners')}>
-          <Store size={16} aria-hidden="true" /> Business partners
+          <Store size={16} aria-hidden="true" /> {t('commerce.tabPartners')}
         </button>
       </div>
       {tab === 'market' && <Marketplace onChanged={onChanged} />}
@@ -42,6 +44,7 @@ export function Commerce({ user, onChanged }: CommerceProps) {
 const CATEGORY_FILTERS = ['all', 'skin', 'clothing', 'accessory', 'decoration', 'theme', 'vip', 'business'];
 
 function Marketplace({ onChanged }: { onChanged: () => void }) {
+  const { t, enumLabel } = useI18n();
   const [products, setProducts] = useState<ProductView[]>([]);
   const [filter, setFilter] = useState('all');
   const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
@@ -69,8 +72,8 @@ function Marketplace({ onChanged }: { onChanged: () => void }) {
   if (failed) {
     return (
       <div className="empty-state">
-        <p>Marketplace could not be loaded.</p>
-        <button type="button" className="secondary-button" onClick={load}>Retry</button>
+        <p>{t('commerce.marketFailed')}</p>
+        <button type="button" className="secondary-button" onClick={load}>{t('common.retry')}</button>
       </div>
     );
   }
@@ -81,20 +84,20 @@ function Marketplace({ onChanged }: { onChanged: () => void }) {
         {CATEGORY_FILTERS.map((category) => (
           <button key={category} type="button"
             className={`chip ${filter === category ? 'chip-on' : ''}`}
-            onClick={() => setFilter(category)}>{category}</button>
+            onClick={() => setFilter(category)}>{enumLabel('category', category)}</button>
         ))}
       </div>
       <p className="muted small fairness-note">
-        <BadgeCheck size={14} aria-hidden="true" /> Every item is cosmetic or service-based. Nothing here changes compatibility scores or rankings.
+        <BadgeCheck size={14} aria-hidden="true" /> {t('commerce.fairnessMarket')}
       </p>
       <div className="product-grid">
         {visible.map((product) => (
           <ProductCard key={product.productId} product={product} onBuy={() => void startCheckout(product, setCheckout)} onChanged={() => { void load(); onChanged(); }} />
         ))}
-        {visible.length === 0 && <p className="muted">No products in this category yet.</p>}
+        {visible.length === 0 && <p className="muted">{t('commerce.emptyCategory')}</p>}
       </div>
       {checkout && (
-        <CheckoutModal session={checkout} productName={products.find((p) => p.productId === checkout.productId)?.name ?? 'Item'}
+        <CheckoutModal session={checkout} productName={products.find((p) => p.productId === checkout.productId)?.name ?? t('commerce.itemFallback')}
           onClose={() => setCheckout(null)}
           onPaid={() => { setCheckout(null); void load(); onChanged(); }} />
       )}
@@ -110,6 +113,7 @@ async function startCheckout(product: ProductView, setter: (session: CheckoutSes
 function ProductCard({ product, onBuy, onChanged }: {
   product: ProductView; onBuy: () => void; onChanged: () => void;
 }) {
+  const { t, enumLabel } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -118,13 +122,13 @@ function ProductCard({ product, onBuy, onChanged }: {
     setError('');
     try {
       const me = await api.get<{ agent: { agentId: string } | null }>('/api/me');
-      if (!me.agent) throw new Error('Create your twin before equipping items.');
+      if (!me.agent) throw new Error(t('commerce.equipNeedTwin'));
       await api.post(`/api/agents/${me.agent.agentId}/equip`, {
         productId: product.equipped ? null : product.productId,
       });
       onChanged();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Equip failed.');
+      setError(caught instanceof Error ? caught.message : t('commerce.equipFailed'));
     } finally {
       setBusy(false);
     }
@@ -135,7 +139,7 @@ function ProductCard({ product, onBuy, onChanged }: {
       <div className="product-icon" aria-hidden="true">{product.icon}</div>
       <div className="product-head">
         <strong>{product.name}</strong>
-        <span className={`rarity rarity-${product.rarity}`}>{product.rarity}</span>
+        <span className={`rarity rarity-${product.rarity}`}>{enumLabel('rarity', product.rarity)}</span>
       </div>
       <p className="muted small">{product.description}</p>
       <div className="product-foot">
@@ -144,13 +148,13 @@ function ProductCard({ product, onBuy, onChanged }: {
           product.kind === 'cosmetic'
             ? (
               <button type="button" className="secondary-button compact" disabled={busy} onClick={toggleEquip}>
-                {product.equipped ? <><Check size={14} aria-hidden="true" /> Equipped</> : 'Equip'}
+                {product.equipped ? <><Check size={14} aria-hidden="true" /> {t('commerce.equipped')}</> : t('commerce.equip')}
               </button>
             )
-            : <span className="owned-tag"><BadgeCheck size={14} aria-hidden="true" /> Owned</span>
+            : <span className="owned-tag"><BadgeCheck size={14} aria-hidden="true" /> {t('commerce.owned')}</span>
         ) : (
           <button type="button" className="primary-button compact" disabled={busy} onClick={onBuy}>
-            <ShoppingBag size={14} aria-hidden="true" /> Buy
+            <ShoppingBag size={14} aria-hidden="true" /> {t('commerce.buy')}
           </button>
         )}
       </div>
@@ -162,6 +166,7 @@ function ProductCard({ product, onBuy, onChanged }: {
 function CheckoutModal({ session, productName, onClose, onPaid }: {
   session: CheckoutSession; productName: string; onClose: () => void; onPaid: () => void;
 }) {
+  const { t } = useI18n();
   const [stage, setStage] = useState<'checkout' | 'processing' | 'done'>('checkout');
   const [error, setError] = useState('');
 
@@ -174,9 +179,9 @@ function CheckoutModal({ session, productName, onClose, onPaid }: {
         token: session.mockPayToken,
       });
       if (result.status === 'paid') setStage('done');
-      else throw new Error('Payment was not verified.');
+      else throw new Error(t('commerce.payNotVerified'));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Payment verification failed.');
+      setError(caught instanceof Error ? caught.message : t('commerce.payFailed'));
       setStage('checkout');
     }
   }
@@ -185,43 +190,42 @@ function CheckoutModal({ session, productName, onClose, onPaid }: {
     <div className="modal-backdrop" onClick={stage === 'processing' ? undefined : onClose}>
       <div className="modal-card checkout-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
         <header className="modal-head">
-          <h2><Store size={18} aria-hidden="true" /> Waffo × Pancake secure checkout</h2>
+          <h2><Store size={18} aria-hidden="true" /> {t('commerce.checkoutTitle')}</h2>
           {stage !== 'processing' && (
-            <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+            <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}><X size={18} /></button>
           )}
         </header>
         <div className="modal-body">
           <div className="checkout-summary">
-            <span className="muted">Order</span>
+            <span className="muted">{t('commerce.order')}</span>
             <strong>{session.orderId}</strong>
-            <span className="muted">Item</span>
+            <span className="muted">{t('commerce.item')}</span>
             <strong>{productName}</strong>
-            <span className="muted">Amount</span>
+            <span className="muted">{t('commerce.amount')}</span>
             <strong className="price">{formatPrice(session.amountCents, session.currency)}</strong>
-            <span className="muted">Provider</span>
-            <strong>{session.provider} (mock adapter)</strong>
+            <span className="muted">{t('commerce.provider')}</span>
+            <strong>{session.provider} {t('commerce.mockAdapter')}</strong>
           </div>
           <ol className="flow-steps">
-            <li className="flow-done">Checkout session created server-side</li>
-            <li className={stage === 'checkout' ? 'flow-active' : 'flow-done'}>Provider confirms payment</li>
-            <li className={stage === 'done' ? 'flow-done' : ''}>Server verifies webhook and activates entitlement</li>
+            <li className="flow-done">{t('commerce.flow1')}</li>
+            <li className={stage === 'checkout' ? 'flow-active' : 'flow-done'}>{t('commerce.flow2')}</li>
+            <li className={stage === 'done' ? 'flow-done' : ''}>{t('commerce.flow3')}</li>
           </ol>
           <p className="muted small">
-            <Lock size={13} aria-hidden="true" /> Entitlements activate only after server-side verification — a frontend redirect alone never grants access.
-            The same modular interface supports adding other payment providers later.
+            <Lock size={13} aria-hidden="true" /> {t('commerce.checkoutNote')}
           </p>
           {error && <p className="error-text" role="alert">{error}</p>}
           {stage === 'done' ? (
             <div className="success-box">
               <BadgeCheck size={26} aria-hidden="true" />
-              <strong>Payment verified and entitlement activated.</strong>
-              <button type="button" className="primary-button" onClick={onPaid}>Continue</button>
+              <strong>{t('commerce.payDone')}</strong>
+              <button type="button" className="primary-button" onClick={onPaid}>{t('commerce.continue')}</button>
             </div>
           ) : (
             <button type="button" className="primary-button wide" disabled={stage === 'processing'} onClick={pay}>
               {stage === 'processing'
-                ? <><LoaderCircle size={16} className="spin" aria-hidden="true" /> Verifying with provider…</>
-                : <>Simulate successful Waffo × Pancake payment</>}
+                ? <><LoaderCircle size={16} className="spin" aria-hidden="true" /> {t('commerce.verifying')}</>
+                : t('commerce.payButton')}
             </button>
           )}
         </div>
@@ -230,24 +234,11 @@ function CheckoutModal({ session, productName, onClose, onPaid }: {
   );
 }
 
-const FREE_FEATURES = [
-  'Basic digital twin creation',
-  'City exploration across all four venues',
-  'Standard autonomous Agent interactions',
-  'Basic matchmaking (top 3, summary scores)',
-  'Core social activity feed',
-];
-
-const VIP_FEATURES = [
-  'Advanced targeted matchmaking across every resident',
-  'Enhanced compatibility reports with reasons and sub-scores',
-  'Priority access to social events and venue activities',
-  'Exclusive virtual assets and seasonal collectibles',
-  'Offline event discounts with city business partners',
-  'Advanced Agent customization and social analytics',
-];
+const FREE_FEATURE_KEYS = ['commerce.freeFeature1', 'commerce.freeFeature2', 'commerce.freeFeature3', 'commerce.freeFeature4', 'commerce.freeFeature5'] as const;
+const VIP_FEATURE_KEYS = ['commerce.vipFeature1', 'commerce.vipFeature2', 'commerce.vipFeature3', 'commerce.vipFeature4', 'commerce.vipFeature5', 'commerce.vipFeature6'] as const;
 
 function VipMembership({ user, onChanged }: { user: UserProfileView; onChanged: () => void }) {
+  const { t, enumLabel } = useI18n();
   const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
   const [products, setProducts] = useState<ProductView[]>([]);
 
@@ -262,43 +253,45 @@ function VipMembership({ user, onChanged }: { user: UserProfileView; onChanged: 
       <section className="card vip-status-card">
         <Crown size={22} aria-hidden="true" />
         <div>
-          <h3 className="card-title">Current plan: {user.vipTier === 'free' ? 'Free' : user.vipTier === 'lifetime' ? 'Lifetime VIP' : 'Monthly VIP'}</h3>
+          <h3 className="card-title">{t('commerce.currentPlan', { plan: enumLabel('vipTier', user.vipTier) })}</h3>
           <p className="muted small">
-            {user.vipExpiresAt ? `Renews/expires ${new Date(user.vipExpiresAt).toLocaleDateString()}` : 'The free app stays free to download and use forever.'}
+            {user.vipExpiresAt
+              ? t('commerce.renews', { date: new Date(user.vipExpiresAt).toLocaleDateString() })
+              : t('commerce.freeForever')}
           </p>
         </div>
       </section>
 
       <div className="plan-grid">
         <section className="card plan-card">
-          <h3>Free</h3>
+          <h3>{t('commerce.freePlan')}</h3>
           <p className="plan-price">$0</p>
           <ul className="plan-list">
-            {FREE_FEATURES.map((feature) => <li key={feature}><Check size={14} aria-hidden="true" /> {feature}</li>)}
+            {FREE_FEATURE_KEYS.map((key) => <li key={key}><Check size={14} aria-hidden="true" /> {t(key)}</li>)}
           </ul>
         </section>
         {vipProducts.map((product) => (
           <section key={product.productId} className={`card plan-card plan-vip ${product.rarity === 'exclusive' ? 'plan-featured' : ''}`}>
-            {product.rarity === 'exclusive' && <span className="featured-ribbon">Best value</span>}
-            <h3>{product.kind === 'vip_lifetime' ? 'Lifetime VIP' : 'Monthly VIP'}</h3>
+            {product.rarity === 'exclusive' && <span className="featured-ribbon">{t('commerce.bestValue')}</span>}
+            <h3>{product.kind === 'vip_lifetime' ? t('commerce.lifetimeVip') : t('commerce.monthlyVip')}</h3>
             <p className="plan-price">{formatPrice(product.priceCents, product.currency)}
-              {product.kind === 'vip_monthly' && <span className="plan-period">/month</span>}
+              {product.kind === 'vip_monthly' && <span className="plan-period">{t('commerce.perMonth')}</span>}
             </p>
             <ul className="plan-list">
-              {VIP_FEATURES.map((feature) => <li key={feature}><Star size={14} aria-hidden="true" /> {feature}</li>)}
+              {VIP_FEATURE_KEYS.map((key) => <li key={key}><Star size={14} aria-hidden="true" /> {t(key)}</li>)}
             </ul>
             <button type="button" className="primary-button wide" disabled={product.owned}
               onClick={() => void api.post<CheckoutSession>('/api/checkout', { productId: product.productId }).then(setCheckout)}>
-              {product.owned ? 'Active on your account' : product.kind === 'vip_lifetime' ? 'Get lifetime VIP' : 'Start monthly VIP'}
+              {product.owned ? t('commerce.activeAccount') : product.kind === 'vip_lifetime' ? t('commerce.getLifetime') : t('commerce.startMonthly')}
             </button>
           </section>
         ))}
       </div>
       <p className="muted small fairness-note">
-        <BadgeCheck size={14} aria-hidden="true" /> We never sell guaranteed romantic outcomes, and no payment can manipulate compatibility rankings.
+        <BadgeCheck size={14} aria-hidden="true" /> {t('commerce.vipFairness')}
       </p>
       {checkout && (
-        <CheckoutModal session={checkout} productName={vipProducts.find((p) => p.productId === checkout.productId)?.name ?? 'VIP'}
+        <CheckoutModal session={checkout} productName={vipProducts.find((p) => p.productId === checkout.productId)?.name ?? t('commerce.vipFallback')}
           onClose={() => setCheckout(null)}
           onPaid={() => { setCheckout(null); onChanged(); }} />
       )}
@@ -307,6 +300,7 @@ function VipMembership({ user, onChanged }: { user: UserProfileView; onChanged: 
 }
 
 function BusinessPartners() {
+  const { t } = useI18n();
   const [businesses, setBusinesses] = useState<BusinessView[]>([]);
   const [failed, setFailed] = useState(false);
 
@@ -327,8 +321,8 @@ function BusinessPartners() {
   if (failed) {
     return (
       <div className="empty-state">
-        <p>Business partners could not be loaded.</p>
-        <button type="button" className="secondary-button" onClick={load}>Retry</button>
+        <p>{t('commerce.partnersFailed')}</p>
+        <button type="button" className="secondary-button" onClick={load}>{t('common.retry')}</button>
       </div>
     );
   }
@@ -336,7 +330,7 @@ function BusinessPartners() {
   return (
     <div className="partner-view">
       <p className="muted small fairness-note">
-        <Megaphone size={14} aria-hidden="true" /> Partner venues appear on the city map. All sponsored content is clearly labeled, and Business Agents connect online socializing with real-world experiences.
+        <Megaphone size={14} aria-hidden="true" /> {t('commerce.partnerNote')}
       </p>
       <div className="partner-grid">
         {businesses.map((business) => (
@@ -353,7 +347,7 @@ function BusinessPartners() {
                 <p className="muted small">{business.agentPersona}</p>
               </div>
             </div>
-            <h4 className="mini-title"><Ticket size={14} aria-hidden="true" /> Upcoming events</h4>
+            <h4 className="mini-title"><Ticket size={14} aria-hidden="true" /> {t('commerce.upcomingEvents')}</h4>
             <ul className="event-list">
               {business.events.map((event) => (
                 <li key={event.title}>
@@ -363,7 +357,7 @@ function BusinessPartners() {
                 </li>
               ))}
             </ul>
-            <h4 className="mini-title">Coupons</h4>
+            <h4 className="mini-title">{t('commerce.coupons')}</h4>
             <div className="coupon-list">
               {business.coupons.map((coupon) => (
                 <div key={coupon.code} className="coupon">

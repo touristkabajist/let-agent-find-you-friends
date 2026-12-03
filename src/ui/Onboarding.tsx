@@ -8,6 +8,7 @@ import {
   ARCHETYPES, COMMUNICATION_STYLES, INTEREST_POOL, RELATIONSHIP_PREFS, type ImportAnalysis,
 } from '../contracts/domain';
 import { api } from './api';
+import { useI18n, ALL_ARCHETYPES, ALL_STYLES, ALL_PREFS, ALL_INTERESTS } from './i18n';
 
 interface OnboardingProps {
   onCreated: () => void;
@@ -53,6 +54,7 @@ function emptyForm(): TwinForm {
 }
 
 export function Onboarding({ onCreated }: OnboardingProps) {
+  const { t, archetypeLabel, styleLabel, prefLabel, interestLabel } = useI18n();
   const [step, setStep] = useState<'choose' | 'analyze' | 'form'>('choose');
   const [fileName, setFileName] = useState('chat-export.txt');
   const [chatText, setChatText] = useState('');
@@ -64,7 +66,7 @@ export function Onboarding({ onCreated }: OnboardingProps) {
   const [submitError, setSubmitError] = useState('');
   const [imported, setImported] = useState(false);
 
-  const interestPool = useMemo(() => [...INTEREST_POOL], []);
+  const interestPool = useMemo(() => [...ALL_INTERESTS], []);
 
   async function runAnalysis() {
     setAnalyzing(true);
@@ -81,12 +83,12 @@ export function Onboarding({ onCreated }: OnboardingProps) {
         communicationStyle: result.communicationStyle,
         interests: result.interests,
         traits: result.traits.join(', '),
-        bio: 'A digital twin shaped by my real conversation patterns — reviewed and corrected by me.',
+        bio: t('onboarding.defaultBio'),
       }));
       setImported(true);
       setStep('form');
     } catch (error) {
-      setAnalyzeError(error instanceof Error ? error.message : 'Analysis failed.');
+      setAnalyzeError(error instanceof Error ? error.message : t('onboarding.errAnalysis'));
     } finally {
       setAnalyzing(false);
     }
@@ -105,11 +107,11 @@ export function Onboarding({ onCreated }: OnboardingProps) {
   async function createTwin() {
     setSubmitError('');
     if (!form.name.trim()) {
-      setSubmitError('Give your digital twin a name.');
+      setSubmitError(t('onboarding.errName'));
       return;
     }
     if (form.interests.length === 0) {
-      setSubmitError('Pick at least one interest so your twin can choose where to explore.');
+      setSubmitError(t('onboarding.errInterests'));
       return;
     }
     setSubmitting(true);
@@ -129,7 +131,7 @@ export function Onboarding({ onCreated }: OnboardingProps) {
       });
       onCreated();
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Could not create the twin.');
+      setSubmitError(error instanceof Error ? error.message : t('onboarding.errGeneric'));
       setSubmitting(false);
     }
   }
@@ -138,20 +140,17 @@ export function Onboarding({ onCreated }: OnboardingProps) {
     <div className="onboarding-wrap">
       <div className="onboarding-card">
         <div className="onboarding-hero">
-          <div className="onboarding-badge"><Sparkles size={16} /> Digital twin onboarding</div>
-          <h1>Meet the city that socializes for you</h1>
-          <p>
-            Create an honest AI digital twin. It explores four cozy venues, starts real conversations,
-            remembers residents, and brings you compatibility reports — you always make the final decision.
-          </p>
+          <div className="onboarding-badge"><Sparkles size={16} /> {t('onboarding.badge')}</div>
+          <h1>{t('onboarding.heroTitle')}</h1>
+          <p>{t('onboarding.heroBody')}</p>
         </div>
 
         {step === 'choose' && (
           <div className="onboarding-choices">
             <button type="button" className="choice-card" onClick={() => setStep('analyze')}>
               <FileUp size={26} aria-hidden="true" />
-              <strong>Import chat history</strong>
-              <span>We analyze only your communication patterns on-device, build a starter profile, and never store the raw conversations.</span>
+              <strong>{t('onboarding.choiceImportTitle')}</strong>
+              <span>{t('onboarding.choiceImportBody')}</span>
             </button>
             <button
               type="button"
@@ -159,42 +158,42 @@ export function Onboarding({ onCreated }: OnboardingProps) {
               onClick={() => { setForm(emptyForm()); setImported(false); setStep('form'); }}
             >
               <WandSparkles size={26} aria-hidden="true" />
-              <strong>Build manually</strong>
-              <span>Choose personality, interests, style and boundaries yourself in a short guided form.</span>
+              <strong>{t('onboarding.choiceManualTitle')}</strong>
+              <span>{t('onboarding.choiceManualBody')}</span>
             </button>
           </div>
         )}
 
         {step === 'analyze' && (
           <div className="analyze-panel">
-            <label className="field-label" htmlFor="chat-file-name">Export file name (mock upload)</label>
+            <label className="field-label" htmlFor="chat-file-name">{t('onboarding.fileNameLabel')}</label>
             <input
               id="chat-file-name"
               className="text-input"
               value={fileName}
               onChange={(event) => setFileName(event.target.value)}
             />
-            <label className="field-label" htmlFor="chat-content">Paste your own chat export text</label>
+            <label className="field-label" htmlFor="chat-content">{t('onboarding.pasteLabel')}</label>
             <textarea
               id="chat-content"
               className="text-area"
               rows={9}
-              placeholder="Paste exported messages here. Third-party contact details are detected and excluded automatically."
+              placeholder={t('onboarding.pastePlaceholder')}
               value={chatText}
               onChange={(event) => setChatText(event.target.value)}
             />
             <button type="button" className="ghost-button" onClick={() => setChatText(SAMPLE_CHAT)}>
-              <RefreshCw size={15} aria-hidden="true" /> Try a sample export
+              <RefreshCw size={15} aria-hidden="true" /> {t('onboarding.sampleButton')}
             </button>
             {analyzeError && <p className="error-text" role="alert">{analyzeError}</p>}
             <div className="button-row">
-              <button type="button" className="secondary-button" onClick={() => setStep('choose')}>Back</button>
+              <button type="button" className="secondary-button" onClick={() => setStep('choose')}>{t('common.back')}</button>
               <button type="button" className="primary-button" disabled={analyzing || chatText.trim().length < 20} onClick={runAnalysis}>
                 {analyzing ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-                Analyze and generate profile
+                {t('onboarding.analyzing')}
               </button>
             </div>
-            <p className="privacy-note"><ShieldCheck size={15} aria-hidden="true" /> Raw chat text is processed once, never persisted and never shown to other residents.</p>
+            <p className="privacy-note"><ShieldCheck size={15} aria-hidden="true" /> {t('onboarding.privacyNoticeFallback')}</p>
           </div>
         )}
 
@@ -202,7 +201,7 @@ export function Onboarding({ onCreated }: OnboardingProps) {
           <div className="twin-form">
             {analysis && (
               <div className="analysis-box">
-                <strong>Import analysis for {analysis.fileName}</strong>
+                <strong>{t('onboarding.analysisTitle', { name: analysis.fileName })}</strong>
                 <ul>
                   {analysis.notes.map((note) => <li key={note}>{note}</li>)}
                 </ul>
@@ -211,34 +210,34 @@ export function Onboarding({ onCreated }: OnboardingProps) {
             )}
             <div className="form-grid">
               <label className="field">
-                <span className="field-label">Twin name</span>
-                <input className="text-input" value={form.name} placeholder="e.g. Alex’s Twin"
+                <span className="field-label">{t('onboarding.twinName')}</span>
+                <input className="text-input" value={form.name} placeholder={t('onboarding.twinNamePlaceholder')}
                   onChange={(event) => setForm({ ...form, name: event.target.value })} />
               </label>
               <label className="field">
-                <span className="field-label">Personality archetype</span>
+                <span className="field-label">{t('onboarding.archetype')}</span>
                 <select className="text-input" value={form.archetype}
                   onChange={(event) => setForm({ ...form, archetype: event.target.value })}>
-                  {ARCHETYPES.map((item) => <option key={item} value={item}>{item}</option>)}
+                  {ALL_ARCHETYPES.map((item) => <option key={item} value={item}>{archetypeLabel(item)}</option>)}
                 </select>
               </label>
               <label className="field">
-                <span className="field-label">Communication style</span>
+                <span className="field-label">{t('onboarding.commStyle')}</span>
                 <select className="text-input" value={form.communicationStyle}
                   onChange={(event) => setForm({ ...form, communicationStyle: event.target.value })}>
-                  {COMMUNICATION_STYLES.map((item) => <option key={item} value={item}>{item}</option>)}
+                  {ALL_STYLES.map((item) => <option key={item} value={item}>{styleLabel(item)}</option>)}
                 </select>
               </label>
               <label className="field">
-                <span className="field-label">Relationship preference</span>
+                <span className="field-label">{t('onboarding.relPref')}</span>
                 <select className="text-input" value={form.relationshipPref}
                   onChange={(event) => setForm({ ...form, relationshipPref: event.target.value })}>
-                  {RELATIONSHIP_PREFS.map((item) => <option key={item} value={item}>{item}</option>)}
+                  {ALL_PREFS.map((item) => <option key={item} value={item}>{prefLabel(item)}</option>)}
                 </select>
               </label>
             </div>
 
-            <span className="field-label">Interests (up to 8 — these guide venue choices and topics)</span>
+            <span className="field-label">{t('onboarding.interestsLabel')}</span>
             <div className="chip-picker">
               {interestPool.map((interest) => (
                 <button
@@ -247,30 +246,30 @@ export function Onboarding({ onCreated }: OnboardingProps) {
                   className={`chip ${form.interests.includes(interest) ? 'chip-on' : ''}`}
                   onClick={() => toggleInterest(interest)}
                 >
-                  {interest}
+                  {interestLabel(interest)}
                 </button>
               ))}
             </div>
 
             <div className="form-grid">
               <label className="field">
-                <span className="field-label">Traits (comma separated)</span>
-                <input className="text-input" value={form.traits} placeholder="curious, gentle, witty"
+                <span className="field-label">{t('onboarding.traitsLabel')}</span>
+                <input className="text-input" value={form.traits} placeholder={t('onboarding.traitsPlaceholder')}
                   onChange={(event) => setForm({ ...form, traits: event.target.value })} />
               </label>
               <label className="field">
-                <span className="field-label">Boundaries (comma separated)</span>
-                <input className="text-input" value={form.boundaries} placeholder="no early socials, public venues only"
+                <span className="field-label">{t('onboarding.boundariesLabel')}</span>
+                <input className="text-input" value={form.boundaries} placeholder={t('onboarding.boundariesPlaceholder')}
                   onChange={(event) => setForm({ ...form, boundaries: event.target.value })} />
               </label>
             </div>
             <label className="field">
-              <span className="field-label">Short bio</span>
+              <span className="field-label">{t('onboarding.bioLabel')}</span>
               <textarea className="text-area" rows={3} value={form.bio}
                 onChange={(event) => setForm({ ...form, bio: event.target.value })} />
             </label>
 
-            <span className="field-label">Avatar</span>
+            <span className="field-label">{t('onboarding.avatarLabel')}</span>
             <div className="emoji-row">
               {EMOJI_CHOICES.map((emoji) => (
                 <button type="button" key={emoji}
@@ -278,7 +277,7 @@ export function Onboarding({ onCreated }: OnboardingProps) {
                   onClick={() => setForm({ ...form, avatarEmoji: emoji })}>{emoji}</button>
               ))}
             </div>
-            <span className="field-label">Signature color</span>
+            <span className="field-label">{t('onboarding.colorLabel')}</span>
             <div className="color-row">
               {COLOR_CHOICES.map((color) => (
                 <button type="button" key={color} aria-label={`color ${color}`}
@@ -290,10 +289,10 @@ export function Onboarding({ onCreated }: OnboardingProps) {
 
             {submitError && <p className="error-text" role="alert">{submitError}</p>}
             <div className="button-row">
-              <button type="button" className="secondary-button" onClick={() => setStep(analysis ? 'analyze' : 'choose')}>Back</button>
+              <button type="button" className="secondary-button" onClick={() => setStep(analysis ? 'analyze' : 'choose')}>{t('common.back')}</button>
               <button type="button" className="primary-button" disabled={submitting} onClick={createTwin}>
                 {submitting ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
-                Confirm and send my twin into the city
+                {t('onboarding.confirmButton')}
               </button>
             </div>
           </div>
