@@ -9,7 +9,7 @@ import {
   type FeedItemView, type LocationKey,
 } from '../contracts/domain';
 import {
-  ACTIVITY_COPY_ZH, AGENT_NAME_ZH, BUSINESS_AGENT_ZH, BUSINESS_COPY_ZH, FEED_STATIC_ZH,
+  ACTIVITY_COPY_ZH, AGENT_NAME_ZH, BUSINESS_AGENT_ZH, BUSINESS_COPY_ZH, DEFAULT_TWIN_NAME_ZH, FEED_STATIC_ZH,
   PRODUCT_COPY, SAMPLE_CHAT_ZH, SEED_BIO_ZH, SEED_BOUNDARY_ZH, SEED_TRAIT_ZH,
   SPONSOR_LABEL_ZH, TOPIC_ZH, VENUE_META_ZH, zhDictionary,
 } from './i18n-content.data';
@@ -36,6 +36,7 @@ const en = {
     notSet: 'Not set',
   },
   app: {
+    brandTitle: 'Agent-Networking',
     brandSub: 'home of your Virtual Me',
     navCity: 'Social World',
     navTwin: 'My Virtual Me',
@@ -328,6 +329,12 @@ const en = {
 };
 
 export type Dictionary = Widen<typeof en>;
+
+// Default onboarding name for the user's own Virtual Me, localized per UI language.
+export const DEFAULT_TWIN_NAME: Record<Lang, string> = {
+  en: 'My Virtual Me',
+  zh: DEFAULT_TWIN_NAME_ZH,
+};
 
 const EN_SAMPLE_CHAT = `Hey! I finally finished that novel you recommended — the ending completely changed how I see the characters.
 I spent Saturday morning at the café with a coffee and my journal, it was so peaceful.

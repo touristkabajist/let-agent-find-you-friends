@@ -1,6 +1,6 @@
 // ABOUTME: Onboarding: chat-history import analysis, editable profile review and twin creation.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight, FileUp, LoaderCircle, RefreshCw, ShieldCheck, Sparkles, WandSparkles,
 } from 'lucide-react';
@@ -8,7 +8,7 @@ import {
   ARCHETYPES, COMMUNICATION_STYLES, INTEREST_POOL, RELATIONSHIP_PREFS, type ImportAnalysis,
 } from '../contracts/domain';
 import { api } from './api';
-import { useI18n, ALL_ARCHETYPES, ALL_STYLES, ALL_PREFS, ALL_INTERESTS } from './i18n';
+import { useI18n, ALL_ARCHETYPES, ALL_STYLES, ALL_PREFS, ALL_INTERESTS, DEFAULT_TWIN_NAME } from './i18n';
 
 interface OnboardingProps {
   onCreated: () => void;
@@ -46,19 +46,31 @@ function emptyForm(): TwinForm {
 }
 
 export function Onboarding({ onCreated }: OnboardingProps) {
-  const { t, archetypeLabel, styleLabel, prefLabel, interestLabel, sampleChat } = useI18n();
+  const { t, lang, archetypeLabel, styleLabel, prefLabel, interestLabel, sampleChat } = useI18n();
   const [step, setStep] = useState<'choose' | 'analyze' | 'form'>('choose');
   const [fileName, setFileName] = useState('chat-export.txt');
   const [chatText, setChatText] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null);
   const [analyzeError, setAnalyzeError] = useState('');
-  const [form, setForm] = useState<TwinForm>(emptyForm());
+  const [form, setForm] = useState<TwinForm>(() => ({ ...emptyForm(), name: DEFAULT_TWIN_NAME[lang] }));
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [imported, setImported] = useState(false);
 
   const interestPool = useMemo(() => [...ALL_INTERESTS], []);
+
+  // Keep the prefilled default name in sync with the UI language, but never overwrite
+  // a name the user has actually typed.
+  useEffect(() => {
+    setForm((current) => {
+      const knownDefaults = Object.values(DEFAULT_TWIN_NAME);
+      if (!current.name.trim() || knownDefaults.includes(current.name.trim())) {
+        return { ...current, name: DEFAULT_TWIN_NAME[lang] };
+      }
+      return current;
+    });
+  }, [lang]);
 
   async function runAnalysis() {
     setAnalyzing(true);
@@ -147,7 +159,7 @@ export function Onboarding({ onCreated }: OnboardingProps) {
             <button
               type="button"
               className="choice-card"
-              onClick={() => { setForm(emptyForm()); setImported(false); setStep('form'); }}
+              onClick={() => { setForm({ ...emptyForm(), name: DEFAULT_TWIN_NAME[lang] }); setImported(false); setStep('form'); }}
             >
               <WandSparkles size={26} aria-hidden="true" />
               <strong>{t('onboarding.choiceManualTitle')}</strong>

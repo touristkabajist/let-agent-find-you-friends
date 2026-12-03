@@ -18,7 +18,8 @@ export const zhDictionary: Dictionary = {
     notSet: '未设置',
   },
   app: {
-    brandSub: '数字孪生城市',
+    brandTitle: '数字孪生城市',
+    brandSub: 'Agent-Networking',
     navCity: '社交世界',
     navTwin: '我的数字孪生',
     navMatches: '我的匹配',
@@ -310,6 +311,8 @@ export const zhDictionary: Dictionary = {
 };
 
 // Seed residents: Chinese name used for bilingual display "中文名（English name）" in zh mode.
+export const DEFAULT_TWIN_NAME_ZH = '我的数字孪生';
+
 export const AGENT_NAME_ZH: Record<string, string> = {
   'Maya Chen': '玛雅·陈',
   'Leo Park': '利奥·帕克',

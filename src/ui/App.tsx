@@ -43,7 +43,7 @@ function LanguageSwitcher() {
 }
 
 export function App() {
-  const { t, enumLabel, productName } = useI18n();
+  const { t, lang, enumLabel, productName } = useI18n();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [city, setCity] = useState<CityState | null>(null);
   const [products, setProducts] = useState<ProductView[]>([]);
@@ -153,8 +153,8 @@ export function App() {
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">🏙️</span>
           <div>
-            <strong>Agent-Networking</strong>
-            <span className="brand-sub">{t('app.brandSub')}</span>
+            <strong>{t('app.brandTitle')}</strong>
+            <span className={lang === 'zh' ? 'brand-sub brand-sub-name' : 'brand-sub'}>{t('app.brandSub')}</span>
           </div>
         </div>
         <LanguageSwitcher />
