@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BadgeCheck, Check, Crown, LoaderCircle, Lock, Megaphone, ShoppingBag, Sparkles, Star, Store, Ticket, X,
 } from 'lucide-react';
-import { formatPrice, type BusinessView, type CheckoutSession, type ProductView, type UserProfileView } from '../contracts/domain';
+import { type BusinessView, type CheckoutSession, type ProductView, type UserProfileView } from '../contracts/domain';
 import { api, type BusinessesResponse, type ProductsResponse } from './api';
 import { useI18n } from './i18n';
 
@@ -20,7 +20,7 @@ export function Commerce({ user, onChanged }: CommerceProps) {
   const [tab, setTab] = useState<CommerceTab>('market');
   return (
     <div className="commerce-view">
-      <div className="segmented" role="tablist" aria-label="Commerce sections">
+      <div className="segmented" role="tablist" aria-label={t('commerce.sectionsAria')}>
         <button type="button" role="tab" aria-selected={tab === 'market'}
           className={tab === 'market' ? 'segment-on' : ''} onClick={() => setTab('market')}>
           <ShoppingBag size={16} aria-hidden="true" /> {t('commerce.tabMarket')}
@@ -44,7 +44,7 @@ export function Commerce({ user, onChanged }: CommerceProps) {
 const CATEGORY_FILTERS = ['all', 'skin', 'clothing', 'accessory', 'decoration', 'theme', 'vip', 'business'];
 
 function Marketplace({ onChanged }: { onChanged: () => void }) {
-  const { t, enumLabel } = useI18n();
+  const { t, enumLabel, productName } = useI18n();
   const [products, setProducts] = useState<ProductView[]>([]);
   const [filter, setFilter] = useState('all');
   const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
@@ -97,7 +97,7 @@ function Marketplace({ onChanged }: { onChanged: () => void }) {
         {visible.length === 0 && <p className="muted">{t('commerce.emptyCategory')}</p>}
       </div>
       {checkout && (
-        <CheckoutModal session={checkout} productName={products.find((p) => p.productId === checkout.productId)?.name ?? t('commerce.itemFallback')}
+        <CheckoutModal session={checkout} productId={checkout.productId} fallback={t('commerce.itemFallback')}
           onClose={() => setCheckout(null)}
           onPaid={() => { setCheckout(null); void load(); onChanged(); }} />
       )}
@@ -113,7 +113,7 @@ async function startCheckout(product: ProductView, setter: (session: CheckoutSes
 function ProductCard({ product, onBuy, onChanged }: {
   product: ProductView; onBuy: () => void; onChanged: () => void;
 }) {
-  const { t, enumLabel } = useI18n();
+  const { t, enumLabel, productName, productDescription, price } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -138,12 +138,12 @@ function ProductCard({ product, onBuy, onChanged }: {
     <article className="card product-card" style={{ '--product': product.color } as React.CSSProperties}>
       <div className="product-icon" aria-hidden="true">{product.icon}</div>
       <div className="product-head">
-        <strong>{product.name}</strong>
+        <strong>{productName(product.productId, product.name)}</strong>
         <span className={`rarity rarity-${product.rarity}`}>{enumLabel('rarity', product.rarity)}</span>
       </div>
-      <p className="muted small">{product.description}</p>
+      <p className="muted small">{productDescription(product.productId, product.description)}</p>
       <div className="product-foot">
-        <span className="price">{formatPrice(product.priceCents, product.currency)}</span>
+        <span className="price">{price(product.priceCents, product.currency)}</span>
         {product.owned ? (
           product.kind === 'cosmetic'
             ? (
@@ -163,10 +163,10 @@ function ProductCard({ product, onBuy, onChanged }: {
   );
 }
 
-function CheckoutModal({ session, productName, onClose, onPaid }: {
-  session: CheckoutSession; productName: string; onClose: () => void; onPaid: () => void;
+function CheckoutModal({ session, productId, fallback, onClose, onPaid }: {
+  session: CheckoutSession; productId: string | null; fallback: string; onClose: () => void; onPaid: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, productName, price } = useI18n();
   const [stage, setStage] = useState<'checkout' | 'processing' | 'done'>('checkout');
   const [error, setError] = useState('');
 
@@ -200,9 +200,9 @@ function CheckoutModal({ session, productName, onClose, onPaid }: {
             <span className="muted">{t('commerce.order')}</span>
             <strong>{session.orderId}</strong>
             <span className="muted">{t('commerce.item')}</span>
-            <strong>{productName}</strong>
+            <strong>{productId ? productName(productId, fallback) : fallback}</strong>
             <span className="muted">{t('commerce.amount')}</span>
-            <strong className="price">{formatPrice(session.amountCents, session.currency)}</strong>
+            <strong className="price">{price(session.amountCents, session.currency)}</strong>
             <span className="muted">{t('commerce.provider')}</span>
             <strong>{session.provider} {t('commerce.mockAdapter')}</strong>
           </div>
@@ -238,8 +238,7 @@ const FREE_FEATURE_KEYS = ['commerce.freeFeature1', 'commerce.freeFeature2', 'co
 const VIP_FEATURE_KEYS = ['commerce.vipFeature1', 'commerce.vipFeature2', 'commerce.vipFeature3', 'commerce.vipFeature4', 'commerce.vipFeature5', 'commerce.vipFeature6'] as const;
 
 function VipMembership({ user, onChanged }: { user: UserProfileView; onChanged: () => void }) {
-  const { t, enumLabel } = useI18n();
-  const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
+  const { t, enumLabel, price } = useI18n();  const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
   const [products, setProducts] = useState<ProductView[]>([]);
 
   useEffect(() => {
@@ -274,7 +273,7 @@ function VipMembership({ user, onChanged }: { user: UserProfileView; onChanged: 
           <section key={product.productId} className={`card plan-card plan-vip ${product.rarity === 'exclusive' ? 'plan-featured' : ''}`}>
             {product.rarity === 'exclusive' && <span className="featured-ribbon">{t('commerce.bestValue')}</span>}
             <h3>{product.kind === 'vip_lifetime' ? t('commerce.lifetimeVip') : t('commerce.monthlyVip')}</h3>
-            <p className="plan-price">{formatPrice(product.priceCents, product.currency)}
+            <p className="plan-price">{price(product.priceCents, product.currency)}
               {product.kind === 'vip_monthly' && <span className="plan-period">{t('commerce.perMonth')}</span>}
             </p>
             <ul className="plan-list">
@@ -291,7 +290,7 @@ function VipMembership({ user, onChanged }: { user: UserProfileView; onChanged: 
         <BadgeCheck size={14} aria-hidden="true" /> {t('commerce.vipFairness')}
       </p>
       {checkout && (
-        <CheckoutModal session={checkout} productName={vipProducts.find((p) => p.productId === checkout.productId)?.name ?? t('commerce.vipFallback')}
+        <CheckoutModal session={checkout} productId={checkout.productId} fallback={t('commerce.vipFallback')}
           onClose={() => setCheckout(null)}
           onPaid={() => { setCheckout(null); onChanged(); }} />
       )}
@@ -300,7 +299,7 @@ function VipMembership({ user, onChanged }: { user: UserProfileView; onChanged: 
 }
 
 function BusinessPartners() {
-  const { t } = useI18n();
+  const { t, agentName, businessName, businessDescription, sponsorLabelText, businessPersona, eventTitle, eventWhen, eventDetail, couponTitle, couponDetail } = useI18n();
   const [businesses, setBusinesses] = useState<BusinessView[]>([]);
   const [failed, setFailed] = useState(false);
 
@@ -336,24 +335,24 @@ function BusinessPartners() {
         {businesses.map((business) => (
           <article key={business.businessId} className="card partner-card">
             <div className="partner-head">
-              <h3>{business.name}</h3>
-              <span className="sponsor-label">{business.sponsorLabel}</span>
+              <h3>{businessName(business.businessId, business.name)}</h3>
+              <span className="sponsor-label">{sponsorLabelText(business.sponsorLabel)}</span>
             </div>
-            <p className="muted small">{business.description}</p>
+            <p className="muted small">{businessDescription(business.businessId, business.description)}</p>
             <div className="business-agent">
               <Sparkles size={15} aria-hidden="true" />
               <div>
-                <strong>{business.agentName}</strong>
-                <p className="muted small">{business.agentPersona}</p>
+                <strong>{agentName(business.agentName)}</strong>
+                <p className="muted small">{businessPersona(business.businessId, business.agentPersona)}</p>
               </div>
             </div>
             <h4 className="mini-title"><Ticket size={14} aria-hidden="true" /> {t('commerce.upcomingEvents')}</h4>
             <ul className="event-list">
               {business.events.map((event) => (
                 <li key={event.title}>
-                  <strong>{event.title}</strong>
-                  <span className="muted small">{event.when}</span>
-                  <span className="small">{event.detail}</span>
+                  <strong>{eventTitle(business.businessId, event.title)}</strong>
+                  <span className="muted small">{eventWhen(business.businessId, event.title)}</span>
+                  <span className="small">{eventDetail(business.businessId, event.title)}</span>
                 </li>
               ))}
             </ul>
@@ -362,7 +361,7 @@ function BusinessPartners() {
               {business.coupons.map((coupon) => (
                 <div key={coupon.code} className="coupon">
                   <code>{coupon.code}</code>
-                  <div><strong>{coupon.title}</strong><p className="muted small">{coupon.detail}</p></div>
+                  <div><strong>{couponTitle(business.businessId, coupon.code, coupon.title)}</strong><p className="muted small">{couponDetail(business.businessId, coupon.code, coupon.detail)}</p></div>
                 </div>
               ))}
             </div>

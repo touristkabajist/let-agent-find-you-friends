@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Building2, Coffee, Cross, Film, Footprints, Library, LoaderCircle, MapPin, MessagesSquare, Pause, Play, Users, X,
 } from 'lucide-react';
-import { LOCATIONS, LOCATION_MAP, formatMinutes, type AgentView, type CityState, type LocationKey } from '../contracts/domain';
+import { LOCATIONS, LOCATION_MAP, type AgentView, type CityState, type LocationKey } from '../contracts/domain';
 import { api, type LocationDetailResponse } from './api';
 import { useI18n } from './i18n';
 
@@ -31,7 +31,7 @@ interface CityMapProps {
 }
 
 export function CityMap({ state, onTick, ticking }: CityMapProps) {
-  const { t, venueName, localizeActivity } = useI18n();
+  const { t, venueName, localizeActivity, venueAtmosphere, venueDescription, venuePurpose, topicLabel, agentName } = useI18n();
   const [selected, setSelected] = useState<LocationKey | null>(null);
 
   return (
@@ -48,7 +48,7 @@ export function CityMap({ state, onTick, ticking }: CityMapProps) {
         </button>
       </div>
 
-      <div className="city-board" aria-label="Virtual city map">
+      <div className="city-board" aria-label={t('app.cityMapAria')}>
         <div className="road road-h" />
         <div className="road road-v" />
         <div className="road road-diag" />
@@ -101,7 +101,7 @@ export function CityMap({ state, onTick, ticking }: CityMapProps) {
 }
 
 function CityAgent({ agent }: { agent: AgentView }) {
-  const { t, localizeActivity } = useI18n();
+  const { t, localizeActivity, agentName } = useI18n();
   const [showName, setShowName] = useState(false);
   return (
     <div
@@ -114,7 +114,7 @@ function CityAgent({ agent }: { agent: AgentView }) {
       {agent.isUser && <span className="agent-tag">{t('city.youTag')}</span>}
       {showName && (
         <span className="agent-tip">
-          <strong>{agent.name}</strong>
+          <strong>{agentName(agent.name)}</strong>
           <em>{localizeActivity(agent.activity, agent.locationKey)}</em>
         </span>
       )}
@@ -123,7 +123,7 @@ function CityAgent({ agent }: { agent: AgentView }) {
 }
 
 function BuildingModal({ locationKey, onClose }: { locationKey: LocationKey; onClose: () => void }) {
-  const { t, venueName } = useI18n();
+  const { t, venueName, venueAtmosphere, venueDescription, venuePurpose, topicLabel, agentName, duration } = useI18n();
   const location = LOCATION_MAP[locationKey];
   const [detail, setDetail] = useState<LocationDetailResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -148,9 +148,9 @@ function BuildingModal({ locationKey, onClose }: { locationKey: LocationKey; onC
       <div className="modal-card building-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
         <header className="modal-head" style={{ '--venue-accent': location.accent } as React.CSSProperties}>
           <div>
-            <span className="modal-kicker"><MapPin size={14} aria-hidden="true" /> {location.atmosphere}</span>
+            <span className="modal-kicker"><MapPin size={14} aria-hidden="true" /> {venueAtmosphere(locationKey)}</span>
             <h2>{venueName(locationKey)}</h2>
-            <p>{location.description}</p>
+            <p>{venueDescription(locationKey)}</p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}><X size={18} /></button>
         </header>
@@ -158,9 +158,9 @@ function BuildingModal({ locationKey, onClose }: { locationKey: LocationKey; onC
         <div className="modal-body">
           <section className="detail-section">
             <h3><Building2 size={16} aria-hidden="true" /> {t('city.socialPurpose')}</h3>
-            <p className="muted">{location.purpose}</p>
+            <p className="muted">{venuePurpose(locationKey)}</p>
             <div className="chip-row">
-              {location.topics.map((topic) => <span key={topic} className="chip chip-static">#{topic}</span>)}
+              {location.topics.map((topic) => <span key={topic} className="chip chip-static">#{topicLabel(topic)}</span>)}
             </div>
           </section>
 
@@ -170,7 +170,7 @@ function BuildingModal({ locationKey, onClose }: { locationKey: LocationKey; onC
             <div className="agent-chip-list">
               {(detail?.agents ?? []).map((agent) => (
                 <span key={agent.agentId} className={`agent-chip ${agent.isUser ? 'agent-chip-user' : ''}`}>
-                  <span aria-hidden="true">{agent.avatarEmoji}</span> {agent.name}
+                  <span aria-hidden="true">{agent.avatarEmoji}</span> {agentName(agent.name)}
                 </span>
               ))}
               {(detail?.agents.length ?? 0) === 0 && !failed && <p className="muted">{t('city.residentsEmpty')}</p>}
@@ -183,13 +183,13 @@ function BuildingModal({ locationKey, onClose }: { locationKey: LocationKey; onC
               {(detail?.conversations ?? []).map((conversation) => (
                 <article key={conversation.conversationId} className="conversation-card">
                   <div className="conversation-head">
-                    <strong>{conversation.participants.map((p) => p.name).join(' × ')}</strong>
-                    <span className="stat-pill">{formatMinutes(conversation.meaningfulSeconds)} {t('city.meaningful')}</span>
+                    <strong>{conversation.participants.map((p) => agentName(p.name)).join(' × ')}</strong>
+                    <span className="stat-pill">{duration(conversation.meaningfulSeconds)} {t('city.meaningful')}</span>
                   </div>
                   <div className="bubble-list">
                     {conversation.messages.slice(-4).map((message) => (
                       <div key={message.messageId} className={`bubble ${message.kind === 'system' ? 'bubble-system' : ''}`} style={{ '--bubble': message.senderColor } as React.CSSProperties}>
-                        <span className="bubble-sender">{message.senderEmoji} {message.senderName}</span>
+                        <span className="bubble-sender">{message.senderEmoji} {agentName(message.senderName)}</span>
                         <span className="bubble-text">{message.content}</span>
                       </div>
                     ))}

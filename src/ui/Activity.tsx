@@ -18,7 +18,7 @@ const KIND_ICON: Record<FeedItemView['kind'], typeof Users> = {
 };
 
 export function Activity() {
-  const { t, timeAgo, enumLabel } = useI18n();
+  const { t, timeAgo, enumLabel, feedText } = useI18n();
   const [feed, setFeed] = useState<FeedItemView[]>([]);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -68,7 +68,7 @@ export function Activity() {
             <li key={item.feedId} className={`feed-item feed-${item.kind}`}>
               <span className="feed-icon"><Icon size={16} aria-hidden="true" /></span>
               <div className="feed-body">
-                <p>{item.text}</p>
+                <p>{feedText(item)}</p>
                 <time dateTime={item.createdAt}>{timeAgo(item.createdAt)}</time>
               </div>
               <span className="feed-kind">{enumLabel('feedKind', item.kind)}</span>

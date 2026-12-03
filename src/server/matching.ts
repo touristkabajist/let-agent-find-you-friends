@@ -100,11 +100,11 @@ export function buildMatchReports(
       reasons.push(`${ended.length} meaningful conversation${ended.length === 1 ? '' : 's'} totaling ${formatMinutes(totalSeconds)} of engaged exchange`);
     }
     if (sharedInterests.length > 0) reasons.push(`Shared interests: ${sharedInterests.join(', ')}`);
-    if (mutualInterest) reasons.push('Both digital twins signaled mutual interest in continuing to meet');
+    if (mutualInterest) reasons.push('Both Virtual Me avatars signaled mutual interest in continuing to meet');
     if (qualityScore > 0) reasons.push(`Conversation quality score ${Math.round(qualityScore * 100)}/100 across depth, reciprocity and continuity`);
     if (relationshipLevel > 0) reasons.push(`Relationship developed to “${relationshipLabel(relationshipLevel)}” through repeated contact`);
     if (engagingTopics.length > 0) reasons.push(`Most engaging topics: ${engagingTopics.join(', ')}`);
-    if (reasons.length === 0) reasons.push('No conversations yet — the matching report will fill in as your twin explores the city');
+    if (reasons.length === 0) reasons.push('No conversations yet — the matching report will fill in as your Virtual Me explores the city');
 
     reports.push({
       agentId: candidate.agentId,

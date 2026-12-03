@@ -75,7 +75,7 @@ export function analyzeChatHistory(fileName: string, content: string): ImportAna
     contactCount > 0
       ? `Detected and excluded ${contactCount} email/phone-like contact detail${contactCount === 1 ? '' : 's'} from derived results.`
       : 'No email or phone-like contact details detected in the export.',
-    'Review and edit every suggested field before confirming your digital twin.',
+    'Review and edit every suggested field before confirming your Virtual Me.',
   ];
 
   return {

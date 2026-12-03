@@ -43,9 +43,15 @@
 - `simulation.ts` exceeds the file-size guidance intentionally: it is one cohesive engine (movement + pairing + dialogue driving). If it grows further, split movement/scheduling from conversation progression.
 - `manifest.capabilities` stays empty because no Host LLM/agent/ASR capability is called in the mock MVP.
 
+## Internationalization (English / 中文)
+
+- `ui/i18n.tsx` owns the `I18nProvider` context, the English dictionary (type source via `Widen<T>`), persisted language preference (`localStorage: app-language`, browser-language fallback, `<html lang>` sync) and all display helpers: `t`, enum/venue/relationship localizers, `agentName` (bilingual `中文名（English）` for seed residents in zh mode; user-entered names fall back raw), `topicLabel`, venue meta, product/business copy tables, `duration`/`price` formatters and pattern-based rebuilders for server-generated narratives (`feedText`, `reasonText`, `activityText`, `memoryText`).
+- `ui/i18n-content.data.ts` holds the Chinese dictionary and every zh content table (agent names, topics, venue meta, 14 products keyed by `productId`, 4 business partners keyed by `businessId` with event/coupon maps, seed traits/boundaries/bios, activity suggestions, sample chat). The client i18n layer is the display authority for bounded server content so older database rows render translated without migrations; unknown values always fall back to the raw server text.
+- English product terminology uses "Virtual Me" (no user-facing "twin" copy); internal identifiers (`TwinPanel`, view ids, CSS classes, LLM prompts, server variable names) intentionally keep the legacy naming. Chinese UI keeps Latin only for brand names (`Agent-Networking`, `Waffo × Pancake`), technical ids (`doubao-seed`, error codes), coupon/order codes, the `US$` currency symbol and generated dialog content, which is not machine-translated.
+
 ## Verification
 
-- `node --test tests/*.test.ts` runs 13 contract tests (guards, scoring math, domain formatting, LLM routing/fallback/sanitization) without touching the production database.
+- `node --test tests/*.test.ts` runs 14 contract tests (guards, scoring math, domain formatting, LLM routing/fallback/sanitization) without touching the production database.
 - Strict typecheck with the bundled toolchain: `node "/d/Program Files/Floatboat/resources/workbench-toolchain/node_modules/typescript/bin/tsc" --noEmit -p tsconfig.json`.
 - Host `check_workbench_project` runs strict TypeScript and the full server/UI build.
 - Runtime verification uses `workbench_runtime open` followed by browser exercise of onboarding, city ticks, building modals, matchmaking, marketplace checkout, the LLM engine card/self-test and privacy toggles.

@@ -30,14 +30,6 @@ interface TwinForm {
 const EMOJI_CHOICES = ['🙂', '🌸', '🦊', '📚', '☕', '🎧', '🧭', '🎨', '🔬', '🌿', '🐝', '🌙'];
 const COLOR_CHOICES = ['#5b8c7a', '#d9835f', '#7c8cd6', '#c07cd6', '#6384b8', '#7aa86b', '#b5844f', '#e58fb0'];
 
-const SAMPLE_CHAT = `Hey! I finally finished that novel you recommended — the ending completely changed how I see the characters.
-I spent Saturday morning at the café with a coffee and my journal, it was so peaceful.
-Have you seen the new indie film at Lumen? The storytelling was incredible, I keep thinking about it.
-I signed up for the community kitchen volunteering shift next week, feels good to help out.
-My hiking trip last weekend was amazing — trails, forest views and barely any phone signal.
-I love how art and philosophy ask the same big questions in different languages.
-What did you think of the museum exhibition? I found the photography section genuinely moving.`;
-
 function emptyForm(): TwinForm {
   return {
     name: '',
@@ -54,7 +46,7 @@ function emptyForm(): TwinForm {
 }
 
 export function Onboarding({ onCreated }: OnboardingProps) {
-  const { t, archetypeLabel, styleLabel, prefLabel, interestLabel } = useI18n();
+  const { t, archetypeLabel, styleLabel, prefLabel, interestLabel, sampleChat } = useI18n();
   const [step, setStep] = useState<'choose' | 'analyze' | 'form'>('choose');
   const [fileName, setFileName] = useState('chat-export.txt');
   const [chatText, setChatText] = useState('');
@@ -182,7 +174,7 @@ export function Onboarding({ onCreated }: OnboardingProps) {
               value={chatText}
               onChange={(event) => setChatText(event.target.value)}
             />
-            <button type="button" className="ghost-button" onClick={() => setChatText(SAMPLE_CHAT)}>
+            <button type="button" className="ghost-button" onClick={() => setChatText(sampleChat)}>
               <RefreshCw size={15} aria-hidden="true" /> {t('onboarding.sampleButton')}
             </button>
             {analyzeError && <p className="error-text" role="alert">{analyzeError}</p>}
@@ -280,7 +272,7 @@ export function Onboarding({ onCreated }: OnboardingProps) {
             <span className="field-label">{t('onboarding.colorLabel')}</span>
             <div className="color-row">
               {COLOR_CHOICES.map((color) => (
-                <button type="button" key={color} aria-label={`color ${color}`}
+                <button type="button" key={color} aria-label={t('onboarding.colorAria', { color })}
                   className={`color-choice ${form.color === color ? 'color-on' : ''}`}
                   style={{ background: color }}
                   onClick={() => setForm({ ...form, color })} />

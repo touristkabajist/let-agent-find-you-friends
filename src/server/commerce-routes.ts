@@ -84,7 +84,7 @@ export function registerCommerceRoutes(app: WorkbenchServer): void {
 
   register(app, 'POST', '/api/agents/:id/equip', ({ database, params, body }) => {
     const twin = requireUserAgent(database);
-    if (params.id !== twin.agentId) throw notFound('Only your own digital twin can be customized.');
+    if (params.id !== twin.agentId) throw notFound('Only your own Virtual Me can be customized.');
     if (!isRecord(body) || (!isString(body.productId) && body.productId !== null)) {
       throw badRequest('Body must be { "productId": string | null }.');
     }

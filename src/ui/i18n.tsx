@@ -1,8 +1,18 @@
-// ABOUTME: Type-safe English/Chinese i18n: language context, dictionaries and enum-localization helpers.
+// ABOUTME: Type-safe English/Chinese i18n: language context, dictionaries, enum localizers,
+// bilingual agent names and pattern-based localization for server-generated narratives
+// (feed, memories, match reasons). Chinese content tables live in i18n-content.data.ts.
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LOCATION_MAP, relationshipLabel, type LocationKey } from '../contracts/domain';
-import { ARCHETYPES, COMMUNICATION_STYLES, INTEREST_POOL, RELATIONSHIP_PREFS } from '../contracts/domain';
+import {
+  LOCATION_MAP, RELATIONSHIP_LABELS, formatMinutes, formatPrice, relationshipLabel,
+  ARCHETYPES, COMMUNICATION_STYLES, INTEREST_POOL, RELATIONSHIP_PREFS,
+  type FeedItemView, type LocationKey,
+} from '../contracts/domain';
+import {
+  ACTIVITY_COPY_ZH, AGENT_NAME_ZH, BUSINESS_AGENT_ZH, BUSINESS_COPY_ZH, FEED_STATIC_ZH,
+  PRODUCT_COPY, SAMPLE_CHAT_ZH, SEED_BIO_ZH, SEED_BOUNDARY_ZH, SEED_TRAIT_ZH,
+  SPONSOR_LABEL_ZH, TOPIC_ZH, VENUE_META_ZH, zhDictionary,
+} from './i18n-content.data';
 
 export type Lang = 'en' | 'zh';
 
@@ -26,9 +36,9 @@ const en = {
     notSet: 'Not set',
   },
   app: {
-    brandSub: 'digital twin city',
+    brandSub: 'home of your Virtual Me',
     navCity: 'Social World',
-    navTwin: 'My Digital Twin',
+    navTwin: 'My Virtual Me',
     navMatches: 'My Matches',
     navActivity: 'Social Activity',
     navCommerce: 'Market & VIP',
@@ -38,11 +48,14 @@ const en = {
     bootFailed: 'Failed to start the app.',
     reload: 'Reload',
     switchLang: 'Language',
+    vipBadge: '{plan} VIP',
+    cityMapAria: 'Virtual city map',
+    mainNav: 'Main navigation',
   },
   onboarding: {
-    badge: 'Digital twin onboarding',
+    badge: 'Virtual Me onboarding',
     heroTitle: 'Meet the city that socializes for you',
-    heroBody: 'Create an honest AI digital twin. It explores four cozy venues, starts real conversations, remembers residents, and brings you compatibility reports — you always make the final decision.',
+    heroBody: 'Create an honest AI Virtual Me. It explores four cozy venues, starts real conversations, remembers residents, and brings you compatibility reports — you always make the final decision.',
     choiceImportTitle: 'Import chat history',
     choiceImportBody: 'We analyze only your communication patterns on-device, build a starter profile, and never store the raw conversations.',
     choiceManualTitle: 'Build manually',
@@ -53,8 +66,8 @@ const en = {
     sampleButton: 'Try a sample export',
     analysisTitle: 'Import analysis for {name}',
     privacyNoticeFallback: 'Raw chat text is processed once, never persisted and never shown to other residents.',
-    twinName: 'Twin name',
-    twinNamePlaceholder: 'e.g. Alex’s Twin',
+    twinName: 'Virtual Me name',
+    twinNamePlaceholder: 'e.g. Alex’s Virtual Me',
     archetype: 'Personality archetype',
     commStyle: 'Communication style',
     relPref: 'Relationship preference',
@@ -66,13 +79,14 @@ const en = {
     bioLabel: 'Short bio',
     avatarLabel: 'Avatar',
     colorLabel: 'Signature color',
-    confirmButton: 'Confirm and send my twin into the city',
+    colorAria: 'Pick color {color}',
+    confirmButton: 'Confirm and send my Virtual Me into the city',
     analyzing: 'Analyze and generate profile',
-    errName: 'Give your digital twin a name.',
-    errInterests: 'Pick at least one interest so your twin can choose where to explore.',
-    errGeneric: 'Could not create the twin.',
+    errName: 'Give your Virtual Me a name.',
+    errInterests: 'Pick at least one interest so your Virtual Me can choose where to explore.',
+    errGeneric: 'Could not create your Virtual Me.',
     errAnalysis: 'Analysis failed.',
-    defaultBio: 'A digital twin shaped by my real conversation patterns — reviewed and corrected by me.',
+    defaultBio: 'A Virtual Me shaped by my real conversation patterns — reviewed and corrected by me.',
   },
   city: {
     residents: 'residents',
@@ -80,9 +94,9 @@ const en = {
     tick: 'tick',
     advance: 'Advance simulation',
     inside: 'inside',
-    legendYou: 'Your twin',
+    legendYou: 'Your Virtual Me',
     legendResidents: 'City residents',
-    legendPaused: 'Paused twins stand still and never start new talks',
+    legendPaused: 'A paused Virtual Me stands still and never starts new talks',
     youTag: 'You',
     socialPurpose: 'Social purpose',
     residentsNow: 'Residents here now ({n})',
@@ -93,8 +107,8 @@ const en = {
     talksEmpty: 'No active talk here right now. The simulation pairs residents automatically as they arrive.',
   },
   activity: {
-    title: 'Your twin’s day in the city',
-    subtitle: 'Every meeting, meaningful talk and relationship milestone your digital twin creates while exploring.',
+    title: 'Your Virtual Me’s day in the city',
+    subtitle: 'Every meeting, meaningful talk and relationship milestone your Virtual Me creates while exploring.',
     refresh: 'Refresh',
     refreshAria: 'Refresh feed',
     loading: 'Loading activity…',
@@ -105,7 +119,7 @@ const en = {
     paused: 'Paused',
     exploring: 'Exploring',
     customize: 'Customize',
-    noBio: 'No bio yet — edit your twin to add one.',
+    noBio: 'No bio yet — edit your Virtual Me to add one.',
     walkingBetween: 'Walking between venues',
     exploringCity: 'Exploring the city',
     profileTitle: 'Personality profile',
@@ -113,14 +127,14 @@ const en = {
     traits: 'Traits',
     boundaries: 'Boundaries',
     honestyTitle: 'Honesty rule',
-    honestyBody: 'The twin represents you honestly, never invents personal facts, and cannot make binding romantic decisions on your behalf.',
+    honestyBody: 'Your Virtual Me represents you honestly, never invents personal facts, and cannot make binding romantic decisions on your behalf.',
     privacyTitle: 'Privacy & autonomy controls',
-    pauseLabel: 'Pause digital twin',
-    pauseHint: 'A paused twin stands still and never starts conversations.',
-    pauseOn: 'Twin paused.',
-    pauseOff: 'Twin resumed.',
+    pauseLabel: 'Pause Virtual Me',
+    pauseHint: 'A paused Virtual Me stands still and never starts conversations.',
+    pauseOn: 'Virtual Me paused.',
+    pauseOff: 'Virtual Me resumed.',
     autonomousLabel: 'Autonomous interactions',
-    autonomousHint: 'Disable to stop the twin initiating social contact.',
+    autonomousHint: 'Disable to stop your Virtual Me initiating social contact.',
     autonomousOn: 'Autonomous interactions enabled.',
     autonomousOff: 'Autonomous interactions disabled.',
     dataLabel: 'Data permission',
@@ -130,16 +144,16 @@ const en = {
     deleteImport: 'Delete imported data',
     importedOn: 'Imported {date}',
     noImport: 'No chat import stored',
-    confirmWipe: 'This removes import metadata and derived memories. The twin itself stays.',
+    confirmWipe: 'This removes import metadata and derived memories. Your Virtual Me itself stays.',
     confirmDelete: 'Confirm delete',
     importedDeleted: 'Imported data deleted.',
     actionFailed: 'Action failed.',
     memoryTitle: 'Social memory ({n})',
     clearMemory: 'Clear memory',
     memoryCleared: 'Memory cleared.',
-    memoryEmpty: 'No memories yet. They appear as your twin meets residents and reaches relationship milestones.',
+    memoryEmpty: 'No memories yet. They appear as your Virtual Me meets residents and reaches relationship milestones.',
     memoryOverflow: '…and {n} more memories. Clear memory to start fresh.',
-    editTitle: 'Customize your twin',
+    editTitle: 'Customize your Virtual Me',
     nameEmpty: 'Name cannot be empty.',
     interestEmpty: 'Keep at least one interest.',
     saveFailed: 'Save failed.',
@@ -162,7 +176,7 @@ const en = {
     testUnavailable: 'LLM unavailable: {error} — template fallback will serve conversations.',
   },
   matches: {
-    title: 'Compatibility discovered by your twin',
+    title: 'Compatibility discovered by your Virtual Me',
     formula: 'Score = {d}% meaningful duration + {q}% conversation quality. High scores require mutual engagement — payments never influence ranking.',
     weightsButton: 'Engine weights',
     weightsTitle: 'Configurable compatibility weights',
@@ -189,7 +203,7 @@ const en = {
     meaningfulTime: 'Meaningful conversation time',
     conversationsRecord: 'Conversations on record',
     relationshipStage: 'Relationship stage',
-    mutualTwin: 'Mutual twin interest',
+    mutualTwin: 'Mutual Virtual Me interest',
     mutualYes: 'Yes — both sides',
     mutualNo: 'Not yet',
     durationScore: 'Duration score',
@@ -216,6 +230,7 @@ const en = {
     tabMarket: 'Marketplace',
     tabVip: 'VIP membership',
     tabPartners: 'Business partners',
+    sectionsAria: 'Commerce sections',
     fairnessMarket: 'Every item is cosmetic or service-based. Nothing here changes compatibility scores or rankings.',
     marketFailed: 'Marketplace could not be loaded.',
     emptyCategory: 'No products in this category yet.',
@@ -224,7 +239,7 @@ const en = {
     equipped: 'Equipped',
     owned: 'Owned',
     equipFailed: 'Equip failed.',
-    equipNeedTwin: 'Create your twin before equipping items.',
+    equipNeedTwin: 'Create your Virtual Me before equipping items.',
     checkoutTitle: 'Waffo × Pancake secure checkout',
     order: 'Order',
     item: 'Item',
@@ -252,7 +267,7 @@ const en = {
     activeAccount: 'Active on your account',
     getLifetime: 'Get lifetime VIP',
     startMonthly: 'Start monthly VIP',
-    freeFeature1: 'Basic digital twin creation',
+    freeFeature1: 'Basic Virtual Me creation',
     freeFeature2: 'City exploration across all four venues',
     freeFeature3: 'Standard autonomous Agent interactions',
     freeFeature4: 'Basic matchmaking (top 3, summary scores)',
@@ -283,7 +298,7 @@ const en = {
     feedKind: { meeting: 'meeting', conversation: 'conversation', milestone: 'milestone', invitation: 'invitation', business: 'business', system: 'system' },
     rarity: { common: 'common', rare: 'rare', exclusive: 'exclusive' },
     category: { all: 'all', skin: 'skin', clothing: 'clothing', accessory: 'accessory', decoration: 'decoration', theme: 'theme', vip: 'vip', business: 'business' },
-    vipTier: { free: 'free', lifetime: 'lifetime', monthly: 'monthly' },
+    vipTier: { free: 'Free', lifetime: 'Lifetime', monthly: 'Monthly' },
     archetype: {
       'Introverted intellectual': 'Introverted intellectual',
       'Creative artist': 'Creative artist',
@@ -314,303 +329,13 @@ const en = {
 
 export type Dictionary = Widen<typeof en>;
 
-const zh: Dictionary = {
-  common: {
-    loading: '加载中…',
-    retry: '重试',
-    close: '关闭',
-    cancel: '取消',
-    back: '返回',
-    save: '保存修改',
-    confirm: '确认',
-    notSet: '未设置',
-  },
-  app: {
-    brandSub: '数字孪生城市',
-    navCity: '社交世界',
-    navTwin: '我的数字孪生',
-    navMatches: '我的匹配',
-    navActivity: '社交动态',
-    navCommerce: '商城与会员',
-    simLive: '模拟运行中',
-    simPaused: '模拟已暂停',
-    waking: '正在唤醒城市…',
-    bootFailed: '应用启动失败。',
-    reload: '重新加载',
-    switchLang: '语言',
-  },
-  onboarding: {
-    badge: '数字孪生创建引导',
-    heroTitle: '遇见一座替你社交的城市',
-    heroBody: '创建一个诚实的 AI 数字孪生。它会探索四座温馨场馆、主动发起真实对话、记住每位居民，并为你带来兼容性报告——而最终决定权永远在你手中。',
-    choiceImportTitle: '导入聊天记录',
-    choiceImportBody: '我们仅在本地分析你的沟通模式并生成初始档案，绝不会保存原始对话内容。',
-    choiceManualTitle: '手动创建',
-    choiceManualBody: '通过简短的引导表单，自行选择人格、兴趣、沟通风格与边界。',
-    fileNameLabel: '导出文件名（模拟上传）',
-    pasteLabel: '粘贴你的聊天导出文本',
-    pastePlaceholder: '在此粘贴导出的消息。第三方联系方式会被自动识别并排除。',
-    sampleButton: '试用示例导出',
-    analysisTitle: '{name} 的导入分析',
-    privacyNoticeFallback: '原始聊天文本仅处理一次，不会持久化，也不会展示给其他居民。',
-    twinName: '孪生名称',
-    twinNamePlaceholder: '例如：小艾的孪生',
-    archetype: '人格原型',
-    commStyle: '沟通风格',
-    relPref: '关系偏好',
-    interestsLabel: '兴趣（最多 8 项——决定场馆选择与话题方向）',
-    traitsLabel: '特质（逗号分隔）',
-    traitsPlaceholder: '好奇、温和、机敏',
-    boundariesLabel: '边界（逗号分隔）',
-    boundariesPlaceholder: '不早起社交、仅限公共场所',
-    bioLabel: '简短简介',
-    avatarLabel: '头像',
-    colorLabel: '标识颜色',
-    confirmButton: '确认并让我的孪生进入城市',
-    analyzing: '分析并生成档案',
-    errName: '请为你的数字孪生命名。',
-    errInterests: '至少选择一项兴趣，孪生才能决定探索方向。',
-    errGeneric: '孪生创建失败。',
-    errAnalysis: '分析失败。',
-    defaultBio: '基于我真实沟通模式塑造的数字孪生——已经过我本人审阅与修正。',
-  },
-  city: {
-    residents: '位居民',
-    liveTalks: '场实时对话',
-    tick: '节拍',
-    advance: '推进模拟',
-    inside: '人在场',
-    legendYou: '你的孪生',
-    legendResidents: '城市居民',
-    legendPaused: '暂停的孪生静止不动，且不会发起新对话',
-    youTag: '你',
-    socialPurpose: '社交目的',
-    residentsNow: '当前在场居民（{n}）',
-    liveConversations: '实时对话',
-    meaningful: '有效时长',
-    venueLoadFailed: '场馆加载失败。',
-    residentsEmpty: '居民们正在场馆之间移动——稍后再回来看看。',
-    talksEmpty: '这里暂时没有进行中的对话。模拟系统会在居民到达时自动配对。',
-  },
-  activity: {
-    title: '你的孪生在城市的一天',
-    subtitle: '数字孪生在探索过程中创造的每一次相遇、有效对话与关系里程碑。',
-    refresh: '刷新',
-    refreshAria: '刷新动态',
-    loading: '动态加载中…',
-    unavailable: '动态流不可用。',
-    empty: '还没有动态——当居民开始对话时，城市就会热闹起来。',
-  },
-  twin: {
-    paused: '已暂停',
-    exploring: '探索中',
-    customize: '自定义',
-    noBio: '暂无简介——编辑你的孪生即可添加。',
-    walkingBetween: '正在场馆之间移动',
-    exploringCity: '正在探索城市',
-    profileTitle: '人格档案',
-    interests: '兴趣',
-    traits: '特质',
-    boundaries: '边界',
-    honestyTitle: '诚实准则',
-    honestyBody: '孪生必须诚实地代表你，绝不编造个人事实，也不能替你做出具有约束力的浪漫决定。',
-    privacyTitle: '隐私与自主控制',
-    pauseLabel: '暂停数字孪生',
-    pauseHint: '暂停后的孪生静止不动，且不会发起任何对话。',
-    pauseOn: '孪生已暂停。',
-    pauseOff: '孪生已恢复。',
-    autonomousLabel: '自主互动',
-    autonomousHint: '关闭后，孪生将不再主动发起社交接触。',
-    autonomousOn: '自主互动已启用。',
-    autonomousOff: '自主互动已禁用。',
-    dataLabel: '数据授权',
-    dataHint: '撤销授权会立即清除衍生记忆与导入元数据。',
-    dataOn: '数据授权已开启。',
-    dataOff: '数据授权已撤销，衍生数据已清除。',
-    deleteImport: '删除导入数据',
-    importedOn: '导入于 {date}',
-    noImport: '未存储聊天导入',
-    confirmWipe: '这将移除导入元数据与衍生记忆，孪生本身会保留。',
-    confirmDelete: '确认删除',
-    importedDeleted: '导入数据已删除。',
-    actionFailed: '操作失败。',
-    memoryTitle: '社交记忆（{n}）',
-    clearMemory: '清除记忆',
-    memoryCleared: '记忆已清除。',
-    memoryEmpty: '暂无记忆。当你的孪生结识居民并达成关系里程碑时，记忆会自动出现。',
-    memoryOverflow: '…另有 {n} 条记忆。清除记忆即可重新开始。',
-    editTitle: '自定义你的孪生',
-    nameEmpty: '名称不能为空。',
-    interestEmpty: '至少保留一项兴趣。',
-    saveFailed: '保存失败。',
-    equippedTitle: '已装备物品',
-  },
-  llm: {
-    title: '对话引擎',
-    live: '宿主 LLM 在线',
-    fallback: '模板回退',
-    templatesOnly: '仅模板',
-    unavailable: '引擎状态不可用。',
-    toggleLabel: '使用宿主 LLM 生成对话',
-    toggleHint: '居民对话由实时模型生成。失败时会自动回退到离线模板引擎，确保城市永不停滞。',
-    modelLine: '模型：{model} · 最近消息由 {by} 提供',
-    byLlm: '宿主 LLM',
-    byMock: '模板回退引擎',
-    lastError: '最近一次回退原因：{reason}',
-    testButton: '测试 LLM 生成',
-    testFailed: '测试失败',
-    testUnavailable: 'LLM 不可用：{error}——对话将由模板回退引擎提供。',
-  },
-  matches: {
-    title: '由你的孪生发现的兼容性',
-    formula: '得分 = {d}% 有效对话时长 + {q}% 对话质量。高分需要双向投入——付费绝不影响排名。',
-    weightsButton: '引擎权重',
-    weightsTitle: '可配置的兼容性权重',
-    durationWeight: '时长权重',
-    qualityWeight: '质量权重',
-    applyWeights: '应用权重',
-    weightsFailed: '权重保存失败。',
-    freeBanner: '免费版展示前 {n} 名匹配及基础分数。',
-    freeBannerBody: 'VIP 解锁完整报告：推荐理由、分项分数、线下活动建议与完整排名。',
-    exploreVip: '了解 VIP',
-    locked: '另有 {n} 名候选人包含在完整 VIP 报告中。',
-    seeVip: '查看 VIP 方案',
-    mutualInterest: '双向兴趣',
-    connectionAccepted: '连接已接受',
-    requestPending: '请求待处理',
-    cardMeta: '{archetype} · {relationship} · {n} 次对话 · 有效交谈 {duration}',
-    compatibility: '兼容性',
-    ranking: '兼容性排名中…',
-    engineFailed: '匹配引擎不可用。',
-    vipLocked: '完整推荐理由、分项分数与线下活动建议属于 VIP 报告。',
-    openVip: '开通 VIP 会员',
-    overallScore: '综合兼容性',
-    evidence: '证据',
-    meaningfulTime: '有效对话时长',
-    conversationsRecord: '记录在案的对话数',
-    relationshipStage: '关系阶段',
-    mutualTwin: '孪生双向兴趣',
-    mutualYes: '是——双方均有',
-    mutualNo: '尚未形成',
-    durationScore: '时长得分',
-    qualityScore: '质量得分',
-    sharedTitle: '共同兴趣与话题',
-    noOverlap: '暂未记录到重合点。',
-    engagingTopics: '最投入的话题',
-    whyTitle: '我们为什么推荐 {name}',
-    activitiesTitle: '建议的线下活动',
-    historyTitle: '对话历史',
-    noHistory: '暂无对话。',
-    connectionTitle: '线下连接',
-    connectionBody: '代理不会替你开启关系。这个请求是从虚拟城市通往真实联系的唯一桥梁，控制权始终在你手中。',
-    requestStatus: '请求{status}',
-    simulateAccept: '模拟接受（演示）',
-    simulateDecline: '模拟拒绝（演示）',
-    notePlaceholder: '给对方的简短留言（可选）…',
-    sendRequest: '发送连接请求',
-    sendFailed: '请求发送失败。',
-    responseFailed: '请求状态更新失败。',
-    residentFallback: '一位城市居民',
-  },
-  commerce: {
-    tabMarket: '商城',
-    tabVip: 'VIP 会员',
-    tabPartners: '商业伙伴',
-    fairnessMarket: '所有物品均为装饰或服务性质，不会改变兼容性分数或排名。',
-    marketFailed: '商城加载失败。',
-    emptyCategory: '该分类下暂无商品。',
-    buy: '购买',
-    equip: '装备',
-    equipped: '已装备',
-    owned: '已拥有',
-    equipFailed: '装备失败。',
-    equipNeedTwin: '请先创建孪生再装备物品。',
-    checkoutTitle: 'Waffo × Pancake 安全结账',
-    order: '订单',
-    item: '商品',
-    amount: '金额',
-    provider: '支付方',
-    mockAdapter: '（模拟适配器）',
-    flow1: '结账会话已在服务端创建',
-    flow2: '支付方确认付款',
-    flow3: '服务端校验 Webhook 并激活权益',
-    checkoutNote: '权益仅在服务端校验通过后激活——仅凭前端跳转永远不会授予访问权限。同一模块化接口未来可接入其他支付方。',
-    payButton: '模拟 Waffo × Pancake 支付成功',
-    verifying: '正在向支付方校验…',
-    payFailed: '支付校验失败。',
-    payNotVerified: '支付未通过校验。',
-    payDone: '支付已校验，权益已激活。',
-    continue: '继续',
-    currentPlan: '当前方案：{plan}',
-    freeForever: '免费应用可永久免费下载和使用。',
-    renews: '续费/到期时间：{date}',
-    freePlan: '免费版',
-    lifetimeVip: '终身 VIP',
-    monthlyVip: '月度 VIP',
-    perMonth: '/月',
-    bestValue: '最超值',
-    activeAccount: '已在你的账户生效',
-    getLifetime: '开通终身 VIP',
-    startMonthly: '开通月度 VIP',
-    freeFeature1: '基础数字孪生创建',
-    freeFeature2: '四大场馆全城探索',
-    freeFeature3: '标准自主代理互动',
-    freeFeature4: '基础匹配（前 3 名、摘要分数）',
-    freeFeature5: '核心社交动态流',
-    vipFeature1: '覆盖全体居民的高级定向匹配',
-    vipFeature2: '带推荐理由与分项分数的增强兼容报告',
-    vipFeature3: '社交活动与场馆活动优先参与权',
-    vipFeature4: '专属虚拟资产与季节限定收藏品',
-    vipFeature5: '城市商业伙伴线下活动折扣',
-    vipFeature6: '高级代理自定义与社交分析',
-    vipFairness: '我们不出售任何保证性浪漫结果，付费也无法操纵兼容性排名。',
-    partnersFailed: '商业伙伴加载失败。',
-    partnerNote: '合作场馆会出现在城市地图上。所有赞助内容均有明确标识，商业代理负责连接线上社交与线下体验。',
-    upcomingEvents: '近期活动',
-    coupons: '优惠券',
-    itemFallback: '商品',
-    vipFallback: 'VIP',
-  },
-  maps: {
-    venue: {
-      cafe: '暖阳咖啡馆',
-      bookstore: '墨香书店',
-      cinema: '流光影院',
-      hospital: '希望社区会堂',
-    },
-    relationship: ['陌生人', '初识', '熟人', '好友', '密友', '信赖伴侣'],
-    memoryKind: { meeting: '相识', milestone: '里程碑', interest: '兴趣', preference: '偏好' },
-    feedKind: { meeting: '相识', conversation: '对话', milestone: '里程碑', invitation: '邀请', business: '商业', system: '系统' },
-    rarity: { common: '普通', rare: '稀有', exclusive: '专属' },
-    category: { all: '全部', skin: '皮肤', clothing: '服饰', accessory: '配饰', decoration: '装饰', theme: '主题', vip: '会员', business: '商业' },
-    vipTier: { free: '免费版', lifetime: '终身 VIP', monthly: '月度 VIP' },
-    archetype: {
-      'Introverted intellectual': '内向思考者',
-      'Creative artist': '创意艺术家',
-      'Curious explorer': '好奇探索者',
-      'Calm thoughtful communicator': '沉稳体贴的沟通者',
-      'Energetic humorist': '活力幽默家',
-      'Warm-hearted caregiver': '暖心照顾者',
-    },
-    style: { thoughtful: '深思型', playful: '俏皮型', direct: '直接型', gentle: '温和型', witty: '机敏型' },
-    pref: { 'deep connection': '深度联结', 'balanced friendship-to-romance': '友情到爱情平衡发展', 'lighthearted chemistry': '轻松心动' },
-    interest: {
-      coffee: '咖啡', literature: '文学', philosophy: '哲学', science: '科学', art: '艺术', movies: '电影',
-      music: '音乐', travel: '旅行', hiking: '徒步', cooking: '烹饪', photography: '摄影', gaming: '游戏',
-      volunteering: '志愿服务', history: '历史', technology: '科技', writing: '写作', fitness: '健身',
-      food: '美食', nature: '自然', design: '设计',
-    },
-    activity: {
-      exploring: '正在探索 {venue}',
-      walkingTo: '正在前往 {venue}',
-      chatting: '正在 {venue} 聊天',
-      breathing: '正在 {venue} 稍作休息',
-      wandering: '正在城市里漫步',
-      exploringCity: '正在探索城市',
-      betweenVenues: '正在场馆之间移动',
-    },
-  },
-};
+const EN_SAMPLE_CHAT = `Hey! I finally finished that novel you recommended — the ending completely changed how I see the characters.
+I spent Saturday morning at the café with a coffee and my journal, it was so peaceful.
+Have you seen the new indie film at Lumen? The storytelling was incredible, I keep thinking about it.
+I signed up for the community kitchen volunteering shift next week, feels good to help out.
+My hiking trip last weekend was amazing — trails, forest views and barely any phone signal.
+I love how art and philosophy ask the same big questions in different languages.
+What did you think of the museum exhibition? I found the photography section genuinely moving.`;
 
 interface I18nValue {
   lang: Lang;
@@ -619,12 +344,38 @@ interface I18nValue {
   venueName: (key: LocationKey) => string;
   relationship: (level: number) => string;
   enumLabel: (section: 'memoryKind' | 'feedKind' | 'rarity' | 'category' | 'vipTier', value: string) => string;
-  archetypeLabel: (value: string) => string;
-  styleLabel: (value: string) => string;
-  prefLabel: (value: string) => string;
-  interestLabel: (value: string) => string;
+  archetypeLabel: (raw: string) => string;
+  styleLabel: (raw: string) => string;
+  prefLabel: (raw: string) => string;
+  interestLabel: (raw: string) => string;
   localizeActivity: (activity: string, locationKey: LocationKey | null) => string;
   timeAgo: (iso: string) => string;
+  // Bilingual names and bounded server-content localization.
+  agentName: (raw: string) => string;
+  topicLabel: (raw: string) => string;
+  venueTagline: (key: LocationKey) => string;
+  venueAtmosphere: (key: LocationKey) => string;
+  venueDescription: (key: LocationKey) => string;
+  venuePurpose: (key: LocationKey) => string;
+  productName: (productId: string, fallback: string) => string;
+  productDescription: (productId: string, fallback: string) => string;
+  businessName: (businessId: string, fallback: string) => string;
+  businessDescription: (businessId: string, fallback: string) => string;
+  sponsorLabelText: (raw: string) => string;
+  businessPersona: (businessId: string, fallback: string) => string;
+  eventTitle: (businessId: string, raw: string) => string;
+  eventWhen: (businessId: string, eventTitle: string) => string;
+  eventDetail: (businessId: string, eventTitle: string) => string;
+  couponTitle: (businessId: string, code: string, raw: string) => string;
+  couponDetail: (businessId: string, code: string, raw: string) => string;
+  feedText: (item: FeedItemView) => string;
+  reasonText: (raw: string) => string;
+  activityText: (raw: string) => string;
+  memoryText: (raw: string) => string;
+  profileText: (raw: string) => string;
+  duration: (seconds: number) => string;
+  price: (cents: number, currency: string) => string;
+  sampleChat: string;
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -653,6 +404,13 @@ const VENUE_NAME_TO_KEY: Record<string, LocationKey> = Object.fromEntries(
   (Object.keys(LOCATION_MAP) as LocationKey[]).map((key) => [LOCATION_MAP[key].name, key]),
 );
 
+const EN_REL_LEVEL: Record<string, number> = Object.fromEntries(
+  RELATIONSHIP_LABELS.map((label, index) => [label, index]),
+);
+
+const FEED_WELCOME_PREFIX = 'Welcome to Agent-Networking.';
+const FEED_REMINDER_PREFIX = 'Reminder: Hope Community Hall';
+
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(readInitialLang);
 
@@ -670,7 +428,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
 
   const value = useMemo<I18nValue>(() => {
-    const dict = lang === 'zh' ? zh : en;
+    const dict: Dictionary = lang === 'zh' ? zhDictionary : en;
 
     const t: I18nValue['t'] = (key, vars) => {
       let text = lookup(dict, key) ?? lookup(en, key) ?? key;
@@ -683,11 +441,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     };
 
     const venueName: I18nValue['venueName'] = (key) =>
-      lang === 'zh' ? zh.maps.venue[key] : LOCATION_MAP[key].name;
+      lang === 'zh' ? zhDictionary.maps.venue[key] : LOCATION_MAP[key].name;
 
     const relationship: I18nValue['relationship'] = (level) => {
-      const clamped = Math.max(0, Math.min(zh.maps.relationship.length - 1, level));
-      return lang === 'zh' ? zh.maps.relationship[clamped] : relationshipLabel(clamped);
+      const clamped = Math.max(0, Math.min(zhDictionary.maps.relationship.length - 1, level));
+      return lang === 'zh' ? zhDictionary.maps.relationship[clamped] : relationshipLabel(clamped);
     };
 
     const enumLabel: I18nValue['enumLabel'] = (section, raw) => {
@@ -714,11 +472,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         const templateKey = action === 'Exploring' ? 'exploring'
           : action === 'Walking to' ? 'walkingTo'
             : action === 'Chatting at' ? 'chatting' : 'breathing';
-        return zh.maps.activity[templateKey].replace('{venue}', venueText);
+        return zhDictionary.maps.activity[templateKey].replace('{venue}', venueText);
       }
-      if (activity === 'Wandering the city') return zh.maps.activity.wandering;
-      if (activity === 'Exploring the city') return zh.maps.activity.exploringCity;
-      if (activity === 'Walking between venues') return zh.maps.activity.betweenVenues;
+      if (activity === 'Wandering the city') return zhDictionary.maps.activity.wandering;
+      if (activity === 'Exploring the city') return zhDictionary.maps.activity.exploringCity;
+      if (activity === 'Walking between venues') return zhDictionary.maps.activity.betweenVenues;
       return activity;
     };
 
@@ -746,9 +504,196 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       return new Date(iso).toLocaleDateString();
     };
 
+    // ---- Bilingual names -------------------------------------------------
+
+    const agentName: I18nValue['agentName'] = (raw) => {
+      if (lang !== 'zh') return raw;
+      const resident = AGENT_NAME_ZH[raw];
+      if (resident) return `${resident}（${raw}）`;
+      const business = BUSINESS_AGENT_ZH[raw];
+      if (business) return business;
+      return raw;
+    };
+
+    const topicLabel: I18nValue['topicLabel'] = (raw) =>
+      lang === 'zh' ? TOPIC_ZH[raw] ?? raw : raw;
+
+    // ---- Venue descriptive meta -----------------------------------------
+
+    const venueTagline: I18nValue['venueTagline'] = (key) =>
+      lang === 'zh' ? VENUE_META_ZH[key].tagline : LOCATION_MAP[key].tagline;
+    const venueAtmosphere: I18nValue['venueAtmosphere'] = (key) =>
+      lang === 'zh' ? VENUE_META_ZH[key].atmosphere : LOCATION_MAP[key].atmosphere;
+    const venueDescription: I18nValue['venueDescription'] = (key) =>
+      lang === 'zh' ? VENUE_META_ZH[key].description : LOCATION_MAP[key].description;
+    const venuePurpose: I18nValue['venuePurpose'] = (key) =>
+      lang === 'zh' ? VENUE_META_ZH[key].purpose : LOCATION_MAP[key].purpose;
+
+    // ---- Products and businesses ----------------------------------------
+
+    const productName: I18nValue['productName'] = (productId, fallback) =>
+      (lang === 'zh' ? PRODUCT_COPY[productId]?.zh.name : PRODUCT_COPY[productId]?.en.name) ?? fallback;
+    const productDescription: I18nValue['productDescription'] = (productId, fallback) =>
+      (lang === 'zh' ? PRODUCT_COPY[productId]?.zh.description : PRODUCT_COPY[productId]?.en.description) ?? fallback;
+
+    const businessZh = (businessId: string) =>
+      lang === 'zh' ? BUSINESS_COPY_ZH[businessId] : undefined;
+    const businessName: I18nValue['businessName'] = (businessId, fallback) =>
+      businessZh(businessId)?.name ?? fallback;
+    const businessDescription: I18nValue['businessDescription'] = (businessId, fallback) =>
+      businessZh(businessId)?.description ?? fallback;
+    const sponsorLabelText: I18nValue['sponsorLabelText'] = (raw) =>
+      lang === 'zh' ? SPONSOR_LABEL_ZH[raw] ?? raw : raw;
+    const businessPersona: I18nValue['businessPersona'] = (businessId, fallback) =>
+      businessZh(businessId)?.agentPersona ?? fallback;
+    const eventTitle: I18nValue['eventTitle'] = (businessId, raw) =>
+      businessZh(businessId)?.events[raw]?.title ?? raw;
+    const eventWhen: I18nValue['eventWhen'] = (businessId, title) =>
+      businessZh(businessId)?.events[title]?.when ?? title;
+    const eventDetail: I18nValue['eventDetail'] = (businessId, title) =>
+      businessZh(businessId)?.events[title]?.detail ?? title;
+    const couponTitle: I18nValue['couponTitle'] = (businessId, code, raw) =>
+      businessZh(businessId)?.coupons[code]?.title ?? raw;
+    const couponDetail: I18nValue['couponDetail'] = (businessId, code, raw) =>
+      businessZh(businessId)?.coupons[code]?.detail ?? raw;
+
+    // ---- Pattern-based narrative localization ---------------------------
+
+    const venueFromEnglish = (raw: string): string => {
+      const key = VENUE_NAME_TO_KEY[raw.trim()];
+      return key ? venueName(key) : raw;
+    };
+
+    const splitList = (raw: string): string[] => raw.split(',').map((part) => part.trim()).filter(Boolean);
+
+    const feedText: I18nValue['feedText'] = (item) => {
+      const text = item.text;
+      if (text.startsWith(FEED_WELCOME_PREFIX)) {
+        return lang === 'zh'
+          ? FEED_STATIC_ZH.welcome
+          : 'Welcome to Agent-Networking. Nine digital residents already live in the city — create your Virtual Me to join them.';
+      }
+      if (text.startsWith(FEED_REMINDER_PREFIX)) {
+        return lang === 'zh' ? FEED_STATIC_ZH.reminder : text;
+      }
+      let match = text.match(/^(.+?) and (.+?) started a conversation at (.+)$/);
+      if (match) {
+        return lang === 'zh'
+          ? `${agentName(match[1])} 与 ${agentName(match[2])} 在 ${venueFromEnglish(match[3])} 开始了对话`
+          : text;
+      }
+      match = text.match(/^(.+?) and (.+?) reached (.+?) after another meaningful talk$/);
+      if (match) {
+        if (lang !== 'zh') return text;
+        const level = EN_REL_LEVEL[match[3].trim()] ?? 0;
+        return `${agentName(match[1])} 与 ${agentName(match[2])} 经过又一次深度交谈，关系升级为${relationship(level)}`;
+      }
+      match = text.match(/^(.+?) and (.+?) had a meaningful conversation at (.+)$/);
+      if (match) {
+        return lang === 'zh'
+          ? `${agentName(match[1])} 与 ${agentName(match[2])} 在 ${venueFromEnglish(match[3])} 进行了一次有意义的对话`
+          : text;
+      }
+      match = text.match(/^Your (?:twin|Virtual Me) (.+?) already met (.+?) at (.+)$/);
+      if (match) {
+        return lang === 'zh'
+          ? `你的孪生 ${agentName(match[1])} 已在 ${venueFromEnglish(match[3])} 与 ${agentName(match[2])} 相遇`
+          : `Your Virtual Me ${match[1]} already met ${match[2]} at ${match[3]}`;
+      }
+      return text;
+    };
+
+    const reasonText: I18nValue['reasonText'] = (raw) => {
+      if (lang !== 'zh') {
+        if (raw === 'Both digital twins signaled mutual interest in continuing to meet') {
+          return 'Both Virtual Me avatars signaled mutual interest in continuing to meet';
+        }
+        return raw.replace('your twin explores', 'your Virtual Me explores');
+      }
+      // Server reasons embed English formatMinutes strings ("700m", "5m 30s", "45s").
+      const durationText = (text: string): string => {
+        const minutes = text.match(/^(\d+)m(?: (\d+)s)?$/);
+        if (minutes) {
+          const rest = minutes[2] ? ` ${Number(minutes[2])} 秒` : '';
+          return `${Number(minutes[1])} 分钟${rest}`.trim();
+        }
+        const seconds = text.match(/^(\d+)s$/);
+        return seconds ? `${Number(seconds[1])} 秒` : text;
+      };
+      let match = raw.match(/^(\d+) meaningful conversations? totaling (.+?) of engaged exchange$/);
+      if (match) return `${match[1]} 次有意义的对话，累计 ${durationText(match[2])} 的深度交流`;
+      match = raw.match(/^Shared interests: (.+)$/);
+      if (match) return `共同兴趣：${splitList(match[1]).map((interest) => interestLabel(interest)).join('、')}`;
+      if (raw === 'Both digital twins signaled mutual interest in continuing to meet'
+        || raw === 'Both Virtual Me avatars signaled mutual interest in continuing to meet') {
+        return '双方孪生均表达了继续见面的共同意愿';
+      }
+      match = raw.match(/^Conversation quality score (\d+)\/100 across depth, reciprocity and continuity$/);
+      if (match) return `对话质量得分 ${match[1]}/100，综合深度、互动对等性与连续性`;
+      match = raw.match(/^Relationship developed to “(.+?)” through repeated contact$/);
+      if (match) {
+        const level = EN_REL_LEVEL[match[1].trim()] ?? 0;
+        return `通过反复接触，关系发展为“${relationship(level)}”`;
+      }
+      match = raw.match(/^Most engaging topics: (.+)$/);
+      if (match) return `最投入的话题：${splitList(match[1]).map((topic) => topicLabel(topic)).join('、')}`;
+      if (raw.startsWith('No conversations yet')) {
+        return '暂无对话——随着你的孪生探索城市，匹配报告将逐渐充实';
+      }
+      return raw;
+    };
+
+    const activityText: I18nValue['activityText'] = (raw) =>
+      lang === 'zh' ? ACTIVITY_COPY_ZH[raw] ?? raw : raw;
+
+    const memoryText: I18nValue['memoryText'] = (raw) => {
+      if (lang !== 'zh') return raw;
+      let match = raw.match(/^First meeting with (.+?) at (.+?) \(topic: (.+?)\)$/);
+      if (match) {
+        return `在 ${venueFromEnglish(match[2])} 与 ${agentName(match[1])} 初次见面（话题：${topicLabel(match[3])}）`;
+      }
+      match = raw.match(/^First meeting with (.+?) at (.+?)$/);
+      if (match) return `在 ${venueFromEnglish(match[2])} 与 ${agentName(match[1])} 初次见面`;
+      match = raw.match(/^Reached (.+?) with (.+?)$/);
+      if (match) {
+        const level = EN_REL_LEVEL[match[1].trim()] ?? 0;
+        return `与 ${agentName(match[2])} 的关系达到${relationship(level)}`;
+      }
+      match = raw.match(/^Shares (.+?) with (.+?)$/);
+      if (match) {
+        const list = splitList(match[1]).map((interest) => interestLabel(interest)).join('、');
+        return `与 ${agentName(match[2])} 共同关注：${list}`;
+      }
+      return raw;
+    };
+
+    const profileText: I18nValue['profileText'] = (raw) => {
+      if (lang !== 'zh') return raw;
+      return SEED_BIO_ZH[raw] ?? SEED_BOUNDARY_ZH[raw] ?? SEED_TRAIT_ZH[raw] ?? raw;
+    };
+
+    const duration: I18nValue['duration'] = (seconds) => {
+      if (lang !== 'zh') return formatMinutes(seconds);
+      const rounded = Math.round(seconds);
+      if (rounded < 60) return `${rounded} 秒`;
+      const minutes = Math.floor(rounded / 60);
+      const rest = rounded % 60;
+      return rest === 0 ? `${minutes} 分钟` : `${minutes} 分 ${rest} 秒`;
+    };
+
+    const price: I18nValue['price'] = (cents, currency) => {
+      if (lang === 'zh' && currency === 'USD') return `US$${(cents / 100).toFixed(2)}`;
+      return formatPrice(cents, currency);
+    };
+
     return {
       lang, setLang, t, venueName, relationship, enumLabel,
       archetypeLabel, styleLabel, prefLabel, interestLabel, localizeActivity, timeAgo,
+      agentName, topicLabel, venueTagline, venueAtmosphere, venueDescription, venuePurpose,
+      productName, productDescription, businessName, businessDescription, sponsorLabelText,
+      businessPersona, eventTitle, eventWhen, eventDetail, couponTitle, couponDetail,
+      feedText, reasonText, activityText, memoryText, profileText, duration, price,
+      sampleChat: lang === 'zh' ? SAMPLE_CHAT_ZH : EN_SAMPLE_CHAT,
     };
   }, [lang]);
 

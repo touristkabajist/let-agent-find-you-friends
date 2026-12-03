@@ -47,9 +47,9 @@ export function registerAgentRoutes(app: WorkbenchServer, engine: SimulationEngi
   register(app, 'POST', '/api/agents', async ({ database, body }) => {
     const user = requireUser(database);
     const existing = getUserAgent(database);
-    if (existing) throw conflict('Your digital twin already exists. Edit it instead of creating another.');
+    if (existing) throw conflict('Your Virtual Me already exists. Edit it instead of creating another.');
     const input = guardAgentCreate(body);
-    if (!input) throw badRequest('Invalid twin profile. Check name, archetype, style and interests.');
+    if (!input) throw badRequest('Invalid Virtual Me profile. Check name, archetype, style and interests.');
     const agentId = createId('agent');
     insertAgent(database, {
       agentId,
@@ -71,25 +71,25 @@ export function registerAgentRoutes(app: WorkbenchServer, engine: SimulationEngi
     });
     if (isRecord(body) && isBoolean(body.imported) && body.imported) markImportedAt(database, nowIso());
     const created = getAgent(database, agentId);
-    if (!created) throw notFound('The new twin could not be loaded after creation.');
+    if (!created) throw notFound('Your new Virtual Me could not be loaded after creation.');
     await engine.welcomeBackfill(created);
     return { agent: toAgentView(created, 'Settling into the city') };
   });
 
   register(app, 'PATCH', '/api/agents/:id', ({ database, params, body }) => {
     const owner = requireUserAgent(database);
-    if (params.id !== owner.agentId) throw notFound('Only your own digital twin can be edited here.');
+    if (params.id !== owner.agentId) throw notFound('Only your own Virtual Me can be edited here.');
     const patch = guardAgentPatch(body);
     if (!patch) throw badRequest('Invalid customization payload.');
     patchAgent(database, owner.agentId, patch);
     const updated = getAgent(database, owner.agentId);
-    if (!updated) throw notFound('The updated twin could not be loaded.');
+    if (!updated) throw notFound('The updated Virtual Me could not be loaded.');
     return { agent: toAgentView(updated, null) };
   });
 
   register(app, 'POST', '/api/agents/:id/pause', ({ database, params, body }) => {
     const owner = requireUserAgent(database);
-    if (params.id !== owner.agentId) throw notFound('Only your own digital twin can be paused here.');
+    if (params.id !== owner.agentId) throw notFound('Only your own Virtual Me can be paused here.');
     if (!isRecord(body) || !isBoolean(body.paused)) throw badRequest('Body must be { "paused": boolean }.');
     setAgentPaused(database, owner.agentId, body.paused);
     return { paused: body.paused };
@@ -125,14 +125,14 @@ export function registerAgentRoutes(app: WorkbenchServer, engine: SimulationEngi
 
   register(app, 'GET', '/api/agents/:id/memories', ({ database, params }) => {
     const owner = requireUserAgent(database);
-    if (params.id !== owner.agentId) throw notFound('Memory access is limited to your own digital twin.');
+    if (params.id !== owner.agentId) throw notFound('Memory access is limited to your own Virtual Me.');
     const memories: MemoryView[] = listMemories(database, owner.agentId);
     return { memories };
   });
 
   register(app, 'DELETE', '/api/agents/:id/memories', ({ database, params }) => {
     const owner = requireUserAgent(database);
-    if (params.id !== owner.agentId) throw notFound('Memory access is limited to your own digital twin.');
+    if (params.id !== owner.agentId) throw notFound('Memory access is limited to your own Virtual Me.');
     clearMemories(database, owner.agentId);
     return { cleared: true };
   });

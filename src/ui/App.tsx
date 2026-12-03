@@ -43,7 +43,7 @@ function LanguageSwitcher() {
 }
 
 export function App() {
-  const { t } = useI18n();
+  const { t, enumLabel, productName } = useI18n();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [city, setCity] = useState<CityState | null>(null);
   const [products, setProducts] = useState<ProductView[]>([]);
@@ -114,8 +114,9 @@ export function App() {
 
   const equippedName = useMemo(() => {
     if (!me?.agent?.equippedAssetId) return null;
-    return products.find((product) => product.productId === me.agent?.equippedAssetId)?.name ?? null;
-  }, [me, products]);
+    const product = products.find((item) => item.productId === me.agent?.equippedAssetId);
+    return product ? productName(product.productId, product.name) : null;
+  }, [me, products, productName]);
 
   if (bootError) {
     return (
@@ -157,7 +158,7 @@ export function App() {
           </div>
         </div>
         <LanguageSwitcher />
-        <nav className="nav-list" aria-label="Main navigation">
+        <nav className="nav-list" aria-label={t('app.mainNav')}>
           <NavButton icon={<MapIcon size={18} />} label={t('app.navCity')} active={view === 'city'} onClick={() => setView('city')} />
           <NavButton icon={<Bot size={18} />} label={t('app.navTwin')} active={view === 'twin'} onClick={() => setView('twin')} />
           <NavButton icon={<Heart size={18} />} label={t('app.navMatches')} active={view === 'matches'} onClick={() => setView('matches')} />
@@ -167,7 +168,7 @@ export function App() {
         <div className="sidebar-footer">
           <span className={`live-dot ${city?.running ? 'live-on' : ''}`} aria-hidden="true" />
           <span className="muted small">{city?.running ? t('app.simLive') : t('app.simPaused')}</span>
-          {isVip && <span className="vip-badge"><Crown size={13} aria-hidden="true" /> {me.user.vipTier} VIP</span>}
+          {isVip && <span className="vip-badge"><Crown size={13} aria-hidden="true" /> {t('app.vipBadge', { plan: enumLabel('vipTier', me.user.vipTier) })}</span>}
         </div>
       </aside>
 

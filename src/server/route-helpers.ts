@@ -48,7 +48,7 @@ export function requireUser(db: RouteContext['database']): UserRow {
 
 export function requireUserAgent(db: RouteContext['database']): AgentRow {
   const agent = getUserAgent(db);
-  if (!agent) throw new HttpStatusError(404, 'AGENT_MISSING', 'Create your digital twin before opening this screen.');
+  if (!agent) throw new HttpStatusError(404, 'AGENT_MISSING', 'Create your Virtual Me before opening this screen.');
   return agent;
 }
 

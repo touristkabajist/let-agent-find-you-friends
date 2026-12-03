@@ -320,7 +320,7 @@ export class SimulationEngine {
       const b = byId.get(conversation.agentB);
       if (!a || !b) continue;
       if (a.paused || b.paused) {
-        await this.finishConversation(conversation, a, b, 'ended early because a resident paused their twin');
+        await this.finishConversation(conversation, a, b, 'ended early because a resident paused their Virtual Me');
         continue;
       }
       const runtime = this.runtimes.get(conversation.conversationId) ?? { used: new Set(), turn: conversation.messageCount };
@@ -552,7 +552,7 @@ export class SimulationEngine {
       addMemory(this.db, newAgent.agentId, 'meeting', `First meeting with ${partner.name} at ${LOCATION_MAP[locationKey].name}`, startedAt);
       addFeed(this.db, {
         agentId: newAgent.agentId, kind: 'conversation',
-        text: `Your twin ${newAgent.name} already met ${partner.name} at ${LOCATION_MAP[locationKey].name}`,
+        text: `Your Virtual Me ${newAgent.name} already met ${partner.name} at ${LOCATION_MAP[locationKey].name}`,
         meta: { conversationId, locationKey },
         createdAt: endedAt,
       });

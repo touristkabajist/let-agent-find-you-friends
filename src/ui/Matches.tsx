@@ -5,7 +5,7 @@ import {
   Crown, Heart, HeartHandshake, LoaderCircle, Lock, MessageCircle, Send, Settings2, Sparkles, X,
 } from 'lucide-react';
 import {
-  formatMinutes, type CompatibilityWeights, type ConnectionRequestView, type MatchReport,
+  type CompatibilityWeights, type ConnectionRequestView, type MatchReport,
 } from '../contracts/domain';
 import {
   api, type ConnectionsResponse, type ConversationsResponse, type MatchesResponse,
@@ -113,14 +113,14 @@ function scoreTone(score: number): string {
 }
 
 function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; rank: number; detailed: boolean; onOpen: () => void }) {
-  const { t, relationship, archetypeLabel } = useI18n();
+  const { t, relationship, archetypeLabel, agentName, reasonText, interestLabel, duration } = useI18n();
   return (
     <button type="button" className="card match-card" onClick={onOpen}>
       <div className="match-rank">#{rank}</div>
       <div className="match-avatar" style={{ '--agent-color': report.color } as React.CSSProperties} aria-hidden="true">{report.avatarEmoji}</div>
       <div className="match-main">
         <div className="title-row">
-          <strong>{report.name}</strong>
+          <strong>{agentName(report.name)}</strong>
           {report.mutualInterest && (
             <span className="status-tag status-ok"><HeartHandshake size={13} aria-hidden="true" /> {t('matches.mutualInterest')}</span>
           )}
@@ -131,12 +131,12 @@ function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; ra
           archetype: archetypeLabel(report.archetype),
           relationship: relationship(report.relationshipLevel),
           n: report.conversationCount,
-          duration: formatMinutes(report.meaningfulSeconds),
+          duration: duration(report.meaningfulSeconds),
         })}</p>
         <div className="chip-row">
-          {report.sharedInterests.slice(0, 5).map((interest) => <span key={interest} className="chip chip-static">{interest}</span>)}
+          {report.sharedInterests.slice(0, 5).map((interest) => <span key={interest} className="chip chip-static">{interestLabel(interest)}</span>)}
         </div>
-        {detailed && report.reasons.length > 0 && <p className="match-reason">“{report.reasons[0]}”</p>}
+        {detailed && report.reasons.length > 0 && <p className="match-reason">“{reasonText(report.reasons[0])}”</p>}
       </div>
       <div className={`match-score ${scoreTone(report.compatibilityScore)}`}>
         <span className="score-number">{report.compatibilityScore}</span>
@@ -192,7 +192,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
   report: MatchReport; detailed: boolean;
   onClose: () => void; onChanged: () => void; onOpenVip: () => void;
 }) {
-  const { t, relationship, archetypeLabel, interestLabel } = useI18n();
+  const { t, relationship, archetypeLabel, interestLabel, agentName, topicLabel, reasonText, activityText, profileText, duration } = useI18n();
   const [history, setHistory] = useState<ConversationsResponse | null>(null);
   const [requests, setRequests] = useState<ConnectionRequestView[]>([]);
   const [note, setNote] = useState('');
@@ -260,8 +260,8 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
           <div className="report-headline">
             <span className="match-avatar large" style={{ '--agent-color': report.color } as React.CSSProperties} aria-hidden="true">{report.avatarEmoji}</span>
             <div>
-              <h2>{report.name}</h2>
-              <p className="muted">{archetypeLabel(report.archetype)} · {report.bio || t('matches.residentFallback')}</p>
+              <h2>{agentName(report.name)}</h2>
+              <p className="muted">{archetypeLabel(report.archetype)} · {profileText(report.bio) || t('matches.residentFallback')}</p>
             </div>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}><X size={18} /></button>
@@ -285,7 +285,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
             <section className="detail-section">
               <h3>{t('matches.evidence')}</h3>
               <ul className="report-facts">
-                <li>{t('matches.meaningfulTime')} <strong>{formatMinutes(totalDuration || report.meaningfulSeconds)}</strong></li>
+                <li>{t('matches.meaningfulTime')} <strong>{duration(totalDuration || report.meaningfulSeconds)}</strong></li>
                 <li>{t('matches.conversationsRecord')} <strong>{report.conversationCount}</strong></li>
                 <li>{t('matches.relationshipStage')} <strong>{relationship(report.relationshipLevel)}</strong></li>
                 <li>{t('matches.mutualTwin')} <strong>{report.mutualInterest ? t('matches.mutualYes') : t('matches.mutualNo')}</strong></li>
@@ -316,7 +316,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
                 <>
                   <h4 className="mini-title">{t('matches.engagingTopics')}</h4>
                   <div className="chip-row">
-                    {report.engagingTopics.map((topic) => <span key={topic} className="chip chip-on">#{topic}</span>)}
+                    {report.engagingTopics.map((topic) => <span key={topic} className="chip chip-on">#{topicLabel(topic)}</span>)}
                   </div>
                 </>
               )}
@@ -325,9 +325,9 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
 
           {detailed && report.reasons.length > 0 && (
             <section className="detail-section">
-              <h3><Heart size={16} aria-hidden="true" /> {t('matches.whyTitle', { name: report.name })}</h3>
+              <h3><Heart size={16} aria-hidden="true" /> {t('matches.whyTitle', { name: agentName(report.name) })}</h3>
               <ul className="reason-list">
-                {report.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                {report.reasons.map((reason) => <li key={reason}>{reasonText(reason)}</li>)}
               </ul>
             </section>
           )}
@@ -336,7 +336,7 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
             <section className="detail-section">
               <h3>{t('matches.activitiesTitle')}</h3>
               <ul className="reason-list">
-                {report.suggestedActivities.map((activity) => <li key={activity}>{activity}</li>)}
+                {report.suggestedActivities.map((activity) => <li key={activity}>{activityText(activity)}</li>)}
               </ul>
             </section>
           )}
@@ -347,12 +347,12 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
               {(history?.conversations ?? []).slice(-3).map((conversation) => (
                 <details key={conversation.conversationId} className="history-item">
                   <summary>
-                    {conversation.participants.map((p) => p.name).join(' × ')} · {conversation.topic} · {formatMinutes(conversation.meaningfulSeconds)}
+                    {conversation.participants.map((p) => agentName(p.name)).join(' × ')} · {topicLabel(conversation.topic)} · {duration(conversation.meaningfulSeconds)}
                   </summary>
                   <div className="bubble-list">
                     {conversation.messages.slice(-6).map((message) => (
                       <div key={message.messageId} className="bubble" style={{ '--bubble': message.senderColor } as React.CSSProperties}>
-                        <span className="bubble-sender">{message.senderEmoji} {message.senderName}</span>
+                        <span className="bubble-sender">{message.senderEmoji} {agentName(message.senderName)}</span>
                         <span className="bubble-text">{message.content}</span>
                       </div>
                     ))}

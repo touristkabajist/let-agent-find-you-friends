@@ -101,14 +101,14 @@ const RESIDENTS: ResidentTemplate[] = [
 ];
 
 const PRODUCTS: Array<Omit<ProductRow, never>> = [
-  { productId: 'skin_meadow', name: 'Pastel Meadow Agent Skin', category: 'skin', kind: 'cosmetic', priceCents: 490, currency: 'USD', icon: '🌷', color: '#a8d5ba', rarity: 'rare', description: 'A soft botanical skin for your digital twin. Cosmetic only — never affects compatibility.' },
+  { productId: 'skin_meadow', name: 'Pastel Meadow Agent Skin', category: 'skin', kind: 'cosmetic', priceCents: 490, currency: 'USD', icon: '🌷', color: '#a8d5ba', rarity: 'rare', description: 'A soft botanical skin for your Virtual Me. Cosmetic only — never affects compatibility.' },
   { productId: 'skin_lantern', name: 'Midnight Lantern Agent Skin', category: 'skin', kind: 'cosmetic', priceCents: 990, currency: 'USD', icon: '🏮', color: '#5b5f8f', rarity: 'exclusive', description: 'Limited night-market glow skin. Purely visual, never a ranking signal.' },
-  { productId: 'cloth_knit', name: 'Cozy Knit Sweater', category: 'clothing', kind: 'cosmetic', priceCents: 390, currency: 'USD', icon: '🧶', color: '#e3b778', rarity: 'common', description: 'A warm knitted sweater your twin can wear around the city.' },
+  { productId: 'cloth_knit', name: 'Cozy Knit Sweater', category: 'clothing', kind: 'cosmetic', priceCents: 390, currency: 'USD', icon: '🧶', color: '#e3b778', rarity: 'common', description: 'A warm knitted sweater your Virtual Me can wear around the city.' },
   { productId: 'cloth_trench', name: 'Rainy Day Trench Coat', category: 'clothing', kind: 'cosmetic', priceCents: 590, currency: 'USD', icon: '🧥', color: '#8aa0b8', rarity: 'rare', description: 'Weather-ready style for long walks between venues.' },
   { productId: 'acc_tote', name: 'Canvas Book Tote', category: 'accessory', kind: 'cosmetic', priceCents: 290, currency: 'USD', icon: '👜', color: '#c9b48a', rarity: 'common', description: 'A sturdy tote for bookstore afternoons.' },
   { productId: 'acc_glasses', name: 'Round Reader Glasses', category: 'accessory', kind: 'cosmetic', priceCents: 350, currency: 'USD', icon: '👓', color: '#9a8f7d', rarity: 'common', description: 'Thoughtful eyewear with zero prescription required.' },
   { productId: 'acc_hairpin', name: 'Flower Hairpin', category: 'accessory', kind: 'cosmetic', priceCents: 250, currency: 'USD', icon: '🌺', color: '#e8a4b8', rarity: 'common', description: 'A small hand-painted flower pin.' },
-  { productId: 'deco_bookshelf', name: 'Apartment Bookshelf Set', category: 'decoration', kind: 'cosmetic', priceCents: 790, currency: 'USD', icon: '📚', color: '#8f7a5d', rarity: 'rare', description: 'Decorate your twin’s apartment with a wall of well-loved books.' },
+  { productId: 'deco_bookshelf', name: 'Apartment Bookshelf Set', category: 'decoration', kind: 'cosmetic', priceCents: 790, currency: 'USD', icon: '📚', color: '#8f7a5d', rarity: 'rare', description: 'Decorate your Virtual Me’s apartment with a wall of well-loved books.' },
   { productId: 'deco_plants', name: 'Plant Corner Decoration', category: 'decoration', kind: 'cosmetic', priceCents: 690, currency: 'USD', icon: '🪴', color: '#7fae83', rarity: 'common', description: 'Turn any apartment corner into a calm green retreat.' },
   { productId: 'theme_cafe', name: 'Café Morning Chat Theme', category: 'theme', kind: 'cosmetic', priceCents: 450, currency: 'USD', icon: '💬', color: '#d9a06b', rarity: 'rare', description: 'Warm chat bubbles inspired by morning coffee light.' },
   { productId: 'theme_cinema', name: 'Cinema Night Chat Bubble', category: 'theme', kind: 'cosmetic', priceCents: 450, currency: 'USD', icon: '🎬', color: '#6f78b0', rarity: 'rare', description: 'Deep blue bubbles with a subtle marquee shimmer.' },
@@ -220,7 +220,7 @@ export async function seedIfNeeded(db: Db, engine: SimulationEngine): Promise<vo
   addFeed(db, {
     agentId: null,
     kind: 'system',
-    text: 'Welcome to Agent-Networking. Nine digital residents already live in the city — create your twin to join them.',
+    text: 'Welcome to Agent-Networking. Nine digital residents already live in the city — create your Virtual Me to join them.',
     meta: {},
     createdAt: now,
   });

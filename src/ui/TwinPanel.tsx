@@ -21,7 +21,7 @@ interface TwinPanelProps {
 }
 
 export function TwinPanel({ me, city, equippedName, onChanged }: TwinPanelProps) {
-  const { t, venueName, localizeActivity, archetypeLabel, styleLabel, prefLabel, interestLabel, enumLabel } = useI18n();
+  const { t, venueName, localizeActivity, archetypeLabel, styleLabel, prefLabel, interestLabel, enumLabel, agentName, memoryText, profileText } = useI18n();
   const agent = me.agent;
   const user = me.user;
   const [editing, setEditing] = useState(false);
@@ -75,13 +75,13 @@ export function TwinPanel({ me, city, equippedName, onChanged }: TwinPanelProps)
         </div>
         <div className="twin-headline">
           <div className="title-row">
-            <h2>{agent.name}</h2>
+            <h2>{agentName(agent.name)}</h2>
             {agent.paused
               ? <span className="status-tag status-warn"><Pause size={13} aria-hidden="true" /> {t('twin.paused')}</span>
               : <span className="status-tag status-ok"><Play size={13} aria-hidden="true" /> {t('twin.exploring')}</span>}
           </div>
           <p className="muted">{archetypeLabel(agent.archetype)} · {styleLabel(agent.communicationStyle)} · {prefLabel(agent.relationshipPref)}</p>
-          <p className="twin-bio">{agent.bio || t('twin.noBio')}</p>
+          <p className="twin-bio">{profileText(agent.bio) || t('twin.noBio')}</p>
           <div className="live-status">
             <MapPin size={15} aria-hidden="true" />
             <span>{locationName}</span>
@@ -188,7 +188,7 @@ export function TwinPanel({ me, city, equippedName, onChanged }: TwinPanelProps)
                 {memories.slice(0, VISIBLE_MEMORY_LIMIT).map((memory) => (
                   <li key={memory.memoryId} className={`memory-item memory-${memory.kind}`}>
                     <span className="memory-kind">{enumLabel('memoryKind', memory.kind)}</span>
-                    <span>{memory.content}</span>
+                    <span>{memoryText(memory.content)}</span>
                   </li>
                 ))}
               </ul>
@@ -219,10 +219,10 @@ export function TwinPanel({ me, city, equippedName, onChanged }: TwinPanelProps)
           <div className="chip-row">{agent.interests.map((interest) => <span key={interest} className="chip chip-static">{interestLabel(interest)}</span>)}</div>
         </div>
         <div><span className="muted">{t('twin.traits')}</span>
-          <div className="chip-row">{agent.traits.length > 0 ? agent.traits.map((trait) => <span key={trait} className="chip chip-static">{trait}</span>) : <span className="muted small">{t('common.notSet')}</span>}</div>
+          <div className="chip-row">{agent.traits.length > 0 ? agent.traits.map((trait) => <span key={trait} className="chip chip-static">{profileText(trait)}</span>) : <span className="muted small">{t('common.notSet')}</span>}</div>
         </div>
         <div><span className="muted">{t('twin.boundaries')}</span>
-          <div className="chip-row">{agent.boundaries.length > 0 ? agent.boundaries.map((boundary) => <span key={boundary} className="chip chip-boundary">{boundary}</span>) : <span className="muted small">{t('common.notSet')}</span>}</div>
+          <div className="chip-row">{agent.boundaries.length > 0 ? agent.boundaries.map((boundary) => <span key={boundary} className="chip chip-boundary">{profileText(boundary)}</span>) : <span className="muted small">{t('common.notSet')}</span>}</div>
         </div>
         <div><span className="muted">{t('twin.honestyTitle')}</span>
           <p className="small">{t('twin.honestyBody')}</p>
@@ -345,7 +345,7 @@ function EditTwinModal({ agent, onClose, onSaved }: { agent: AgentView; onClose:
           <span className="field-label">{t('onboarding.colorLabel')}</span>
           <div className="color-row">
             {COLOR_CHOICES.map((color) => (
-              <button type="button" key={color} aria-label={`color ${color}`}
+              <button type="button" key={color} aria-label={t('onboarding.colorAria', { color })}
                 className={`color-choice ${form.color === color ? 'color-on' : ''}`}
                 style={{ background: color }} onClick={() => setForm({ ...form, color })} />
             ))}
