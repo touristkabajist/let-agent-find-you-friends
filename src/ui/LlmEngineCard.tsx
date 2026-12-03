@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Cpu, FlaskConical, LoaderCircle, Sparkles, TriangleAlert } from 'lucide-react';
 import { api, type LlmStatus, type LlmTestResult } from './api';
 import { useI18n } from './i18n';
+import { WORKBENCH_LLM_MODEL } from '../contracts/llm';
 
 export function LlmEngineCard() {
   const { t } = useI18n();
@@ -74,7 +75,7 @@ export function LlmEngineCard() {
               <p className="muted small">{t('llm.toggleHint')}</p>
               <p className="muted small">
                 {t('llm.modelLine', {
-                  model: status.model ?? 'doubao-seed',
+                  model: status.model ?? WORKBENCH_LLM_MODEL,
                   by: status.lastServedBy === 'llm' ? t('llm.byLlm') : t('llm.byMock'),
                 })}
               </p>
@@ -101,7 +102,7 @@ export function LlmEngineCard() {
             {testResult && (
               <div className={`test-result ${testResult.ok ? 'test-ok' : 'test-fail'}`}>
                 {testResult.ok
-                  ? <p>“{testResult.text}” <span className="muted small">· {testResult.model ?? 'doubao-seed'}</span></p>
+                  ? <p>“{testResult.text}” <span className="muted small">· {testResult.model ?? WORKBENCH_LLM_MODEL}</span></p>
                   : <p className="error-text">{t('llm.testUnavailable', { error: testResult.error ?? '' })}</p>}
               </div>
             )}

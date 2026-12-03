@@ -56,27 +56,27 @@ function sampleContext(): DialogContext {
   };
 }
 
-test('the workbench model is pinned to doubao-seed by default', async () => {
-  assert.equal(DEFAULT_WORKBENCH_MODEL, 'doubao-seed');
+test('the workbench model is pinned to the contract Doubao model by default', async () => {
+  assert.equal(DEFAULT_WORKBENCH_MODEL, 'doubao-seed-evolving');
   const { host, calls } = fakeHost({ text: '  Maya Chen: "The coffee here always makes slow mornings feel meaningful."\n ' });
   const provider = new LlmConversationProvider(host);
   const text = await provider.opener(sampleContext());
   assert.equal(text, 'The coffee here always makes slow mornings feel meaningful.');
-  assert.equal(provider.currentModel(), 'doubao-seed');
+  assert.equal(provider.currentModel(), 'doubao-seed-evolving');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0]?.model, 'doubao-seed');
+  assert.equal(calls[0]?.model, 'doubao-seed-evolving');
 });
 
-test('every generation call is hard-pinned to doubao-seed with no override path', async () => {
+test('every generation call is hard-pinned to the contract model with no override path', async () => {
   const { host, calls } = fakeHost();
   const provider = new LlmConversationProvider(host);
-  assert.equal(provider.currentModel(), 'doubao-seed');
+  assert.equal(provider.currentModel(), 'doubao-seed-evolving');
   await provider.opener(sampleContext());
   await provider.reply(sampleContext(), 'previous message');
   await provider.closing(sampleContext());
   assert.equal(calls.length, 3);
-  assert.ok(calls.every((call) => call.model === 'doubao-seed'));
-  assert.equal(provider.currentModel(), 'doubao-seed');
+  assert.ok(calls.every((call) => call.model === 'doubao-seed-evolving'));
+  assert.equal(provider.currentModel(), 'doubao-seed-evolving');
 });
 
 test('configurable provider serves LLM output and records the provider used', async () => {
@@ -88,7 +88,7 @@ test('configurable provider serves LLM output and records the provider used', as
   assert.equal(status.lastServedBy, 'llm');
   assert.equal(status.available, true);
   assert.equal(status.enabled, true);
-  assert.equal(status.model, 'doubao-seed');
+  assert.equal(status.model, 'doubao-seed-evolving');
 });
 
 test('configurable provider falls back to the template engine when the host errors', async () => {

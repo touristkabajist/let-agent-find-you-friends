@@ -177,7 +177,7 @@
       "body": {
         "enabled": true,
         "available": false,
-        "model": "doubao-seed",
+        "model": "doubao-seed-evolving",
         "lastServedBy": "mock",
         "lastError": null
       }

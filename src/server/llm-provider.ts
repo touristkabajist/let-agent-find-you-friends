@@ -4,6 +4,7 @@
 // provider interface transparently falls back to the template engine.
 
 import type { HostClient } from '../../sdk/host.mjs';
+import { WORKBENCH_LLM_MODEL } from '../contracts/llm.ts';
 import { LOCATION_MAP } from '../contracts/domain.ts';
 import {
   mockConversationProvider,
@@ -13,8 +14,11 @@ import {
 
 export const SETTING_LLM_ENABLED = 'llm_enabled';
 
-/** Every Host LLM call in this workbench is hard-pinned to this model. */
-export const DEFAULT_WORKBENCH_MODEL = 'doubao-seed';
+/**
+ * Every Host LLM call in this workbench is hard-pinned to this model.
+ * Re-exported from the cross-end contract so the UI status card shares the same source.
+ */
+export const DEFAULT_WORKBENCH_MODEL = WORKBENCH_LLM_MODEL;
 
 /** Minimal settings surface so the provider can be unit-tested without a database. */
 export interface SettingsStore {
@@ -91,7 +95,7 @@ export class LlmConversationProvider implements ConversationProvider {
     }
   }
 
-  /** The conversation engine has exactly one model: doubao-seed. */
+  /** The conversation engine has exactly one model: the contract-pinned Doubao model. */
   currentModel(): string {
     return DEFAULT_WORKBENCH_MODEL;
   }
