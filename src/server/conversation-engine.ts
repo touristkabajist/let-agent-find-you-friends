@@ -35,6 +35,12 @@ export interface ConversationProvider {
   opener(ctx: DialogContext): Promise<string>;
   reply(ctx: DialogContext, previousContent: string): Promise<string>;
   closing(ctx: DialogContext): Promise<string>;
+  /**
+   * Whether live Host LLM calls back this provider. When true, the simulation
+   * throttles new conversation starts to at most one per minute; mock-only
+   * providers omit the method and pairing stays unthrottled.
+   */
+  isLlmEnabled?(): boolean;
 }
 
 /** Simulated minutes of meaningful exchange that produce a full duration score. */

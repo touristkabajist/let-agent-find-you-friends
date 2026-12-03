@@ -60,9 +60,11 @@ const SYSTEM_PROMPT = [
 export class LlmConversationProvider implements ConversationProvider {
   readonly name = 'host-llm-provider-v1';
   private readonly host: HostClient;
+  private readonly getModelOverride?: () => string | null;
 
-  constructor(host: HostClient) {
+  constructor(host: HostClient, getModelOverride?: () => string | null) {
     this.host = host;
+    this.getModelOverride = getModelOverride;
   }
 
   async opener(ctx: DialogContext): Promise<string> {
@@ -89,15 +91,15 @@ export class LlmConversationProvider implements ConversationProvider {
       const text = await this.generate(
         'As a gentle, thoughtful digital twin at a cozy bookstore, write one short friendly greeting to a new acquaintance.',
       );
-      return { ok: true, text, model: DEFAULT_WORKBENCH_MODEL };
+      return { ok: true, text, model: this.resolveModel() };
     } catch (error) {
       return { ok: false, error: errorMessage(error) };
     }
   }
 
-  /** The conversation engine has exactly one model: the contract-pinned Doubao model. */
+  /** The active model: user-selected catalog id when set, otherwise the contract default. */
   currentModel(): string {
-    return DEFAULT_WORKBENCH_MODEL;
+    return this.resolveModel();
   }
 
   private basePrompt(ctx: DialogContext, task: string): string {
@@ -131,7 +133,7 @@ export class LlmConversationProvider implements ConversationProvider {
   private async generate(prompt: string): Promise<string> {
     const result = (await this.host.llm.generateText(
       {
-        model: DEFAULT_WORKBENCH_MODEL,
+        model: this.resolveModel(),
         system: SYSTEM_PROMPT,
         prompt,
         temperature: 0.85,
@@ -140,6 +142,15 @@ export class LlmConversationProvider implements ConversationProvider {
       { timeoutMs: 30_000 },
     )) as GenerateResultShape;
     return sanitizeLlmText(result.text);
+  }
+
+  /**
+   * Resolved per call (never cached) so a settings change takes effect on the next
+   * generation without a restart. Unknown/empty overrides fall back to the contract default.
+   */
+  private resolveModel(): string {
+    const override = this.getModelOverride?.();
+    return override && override.trim().length > 0 ? override : DEFAULT_WORKBENCH_MODEL;
   }
 }
 
@@ -200,6 +211,11 @@ export class ConfigurableConversationProvider implements ConversationProvider {
 
   private isEnabled(): boolean {
     return this.settings.getSetting<boolean>(SETTING_LLM_ENABLED, true);
+  }
+
+  /** Surfaced to the simulation engine so conversation starts are rate-limited only while LLM mode is on. */
+  isLlmEnabled(): boolean {
+    return this.isEnabled();
   }
 
   private async run(

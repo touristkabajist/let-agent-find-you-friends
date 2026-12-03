@@ -98,10 +98,23 @@ export interface ConnectionsResponse {
   requests: ConnectionRequestView[];
 }
 
+export interface LlmModelOption {
+  id: string;
+  kinds: string[];
+  source: string;
+}
+
+export interface LlmModelsResponse {
+  models: LlmModelOption[];
+  defaultModel: string | null;
+}
+
 export interface LlmStatus {
   enabled: boolean;
   available: boolean;
   model: string | null;
+  startIntervalMinutes: number;
+  minIntervalMinutes: number;
   lastServedBy: 'llm' | 'mock';
   lastError: string | null;
 }

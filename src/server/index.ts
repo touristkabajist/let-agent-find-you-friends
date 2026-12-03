@@ -11,6 +11,11 @@ import { SimulationEngine } from './simulation';
 import { seedIfNeeded } from './seed';
 import { getSetting } from './agent-repo';
 import {
+  DEFAULT_START_INTERVAL_MINUTES,
+  SETTING_LLM_MODEL,
+  SETTING_LLM_START_INTERVAL_MINUTES,
+} from '../contracts/llm';
+import {
   ConfigurableConversationProvider,
   DEFAULT_WORKBENCH_MODEL,
   LlmConversationProvider,
@@ -20,7 +25,12 @@ import {
 const app = await createWorkbenchServer(import.meta.url);
 
 // Live dialogue prefers the Host LLM capability and degrades to the template engine.
-const llmProvider = new LlmConversationProvider(app.host);
+// The model id is settings-backed (validated against the Host catalog on write) and
+// resolved per call, so a model switch takes effect without a restart.
+const llmProvider = new LlmConversationProvider(
+  app.host,
+  () => getSetting<string | null>(app.database, SETTING_LLM_MODEL, null),
+);
 const conversationProvider = new ConfigurableConversationProvider(
   {
     getSetting: <T,>(key: string, fallback: T): T => getSetting(app.database, key, fallback),
@@ -29,6 +39,11 @@ const conversationProvider = new ConfigurableConversationProvider(
 );
 
 const engine = new SimulationEngine(app.database, conversationProvider);
+engine.bindStartInterval(() => getSetting<number>(
+  app.database,
+  SETTING_LLM_START_INTERVAL_MINUTES,
+  DEFAULT_START_INTERVAL_MINUTES,
+));
 await seedIfNeeded(app.database, engine);
 
 registerAppRoute(app);
@@ -36,12 +51,14 @@ registerAgentRoutes(app, engine);
 registerCityRoutes(app, engine);
 registerSocialRoutes(app);
 registerCommerceRoutes(app);
-registerLlmRoutes(app, conversationProvider);
+registerLlmRoutes(app, conversationProvider, app.host);
 
-// Surface the hard-pinned model for operational visibility.
+// Surface the active model and start-rate window for operational visibility.
 const llmEnabled = getSetting<boolean>(app.database, SETTING_LLM_ENABLED, true);
+const activeModel = getSetting<string | null>(app.database, SETTING_LLM_MODEL, null) ?? DEFAULT_WORKBENCH_MODEL;
+const startInterval = getSetting<number>(app.database, SETTING_LLM_START_INTERVAL_MINUTES, DEFAULT_START_INTERVAL_MINUTES);
 process.stdout.write(
-  `agent-networking listening; conversation engine: llm=${llmEnabled ? 'on' : 'off'} model=${DEFAULT_WORKBENCH_MODEL}\n`,
+  `agent-networking listening; conversation engine: llm=${llmEnabled ? 'on' : 'off'} model=${activeModel} startInterval=${startInterval}min\n`,
 );
 
 engine.start();

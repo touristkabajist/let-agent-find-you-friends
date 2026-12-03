@@ -15,6 +15,7 @@ import {
   durationScore, locationAffinity, mockConversationProvider, scoreDialog,
   type ConversationProvider, type DialogContext, type RecentMessage, type SpeakerProfile,
 } from './conversation-engine';
+import { ConversationStartGate } from './conversation-gate';
 import { createId, createRng, isoDaysAgo, nowIso, pickOne, shuffle, type Db } from './util';
 
 const TICK_MS = 2200;
@@ -76,6 +77,7 @@ export class SimulationEngine {
   private timer: ReturnType<typeof setInterval> | null = null;
   private tickCount = 0;
   private tickRunning = false;
+  private readonly startGate = new ConversationStartGate();
 
   constructor(db: Db, provider: ConversationProvider) {
     this.db = db;
@@ -108,6 +110,15 @@ export class SimulationEngine {
 
   get running(): boolean {
     return this.timer !== null;
+  }
+
+  /**
+   * Bind the conversation-start gate to a live minutes-per-start source (settings-backed).
+   * The gate converts minutes to milliseconds on every read, so setting changes apply
+   * on the next tick without restarting the engine.
+   */
+  bindStartInterval(minutesSource: () => number): void {
+    this.startGate.setIntervalSource(() => Math.max(0, minutesSource()) * 60_000);
   }
 
   status(): SimulationStatus {
@@ -244,10 +255,13 @@ export class SimulationEngine {
       const locationLimit = 2;
       let started = 0;
       while (candidates.length >= 2 && started < locationLimit) {
+        // LLM-backed providers may start at most one new conversation per minute, city-wide.
+        if (this.provider.isLlmEnabled?.() && !this.startGate.canStart()) break;
         const a = candidates.shift();
         const b = candidates.shift();
         if (!a || !b) break;
         await this.startConversation(a, b, locationKey, nowIso());
+        this.startGate.markStarted();
         started += 1;
       }
     }

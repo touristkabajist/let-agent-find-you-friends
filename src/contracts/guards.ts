@@ -1,6 +1,7 @@
 // ABOUTME: Runtime input guards. HTTP/JSON is untrusted: validate unknown before touching fields.
 
 import { ARCHETYPES, COMMUNICATION_STYLES, LOCATIONS, RELATIONSHIP_PREFS, type LocationKey } from './domain.ts';
+import { MAX_START_INTERVAL_MINUTES, MIN_START_INTERVAL_MINUTES } from './llm.ts';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -164,4 +165,18 @@ export function guardConnectionRequest(body: unknown): { targetAgentId: string; 
 
 export function guardId(value: unknown): string | null {
   return isString(value) && value.length > 0 && value.length <= 80 ? value : null;
+}
+
+export function guardLlmModel(body: unknown): string | null {
+  if (!isRecord(body) || !isString(body.model)) return null;
+  const model = body.model.trim();
+  return model.length > 0 && model.length <= 80 ? model : null;
+}
+
+/** Conversation start frequency in minutes per start; rejects anything faster than 0.5 minutes/time. */
+export function guardStartInterval(body: unknown): number | null {
+  if (!isRecord(body) || !isNumber(body.minutes)) return null;
+  const minutes = Math.round(body.minutes * 100) / 100;
+  if (minutes < MIN_START_INTERVAL_MINUTES || minutes > MAX_START_INTERVAL_MINUTES) return null;
+  return minutes;
 }

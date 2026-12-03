@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  guardAgentCreate, guardConnectionRequest, guardWeights,
+  guardAgentCreate, guardConnectionRequest, guardLlmModel, guardStartInterval, guardWeights,
 } from '../src/contracts/guards.ts';
 import { scoreDialog, durationScore } from '../src/server/conversation-engine.ts';
 import { formatMinutes, relationshipLabel } from '../src/contracts/domain.ts';
@@ -48,6 +48,27 @@ test('connection request guard requires a target agent id', () => {
     guardConnectionRequest({ targetAgentId: 'agent_npc_1', note: 'hello' }),
     { targetAgentId: 'agent_npc_1', note: 'hello' },
   );
+});
+
+test('start-interval guard enforces the 0.5..60 minutes-per-start window', () => {
+  assert.equal(guardStartInterval(null), null);
+  assert.equal(guardStartInterval({ minutes: 0.25 }), null);
+  assert.equal(guardStartInterval({ minutes: 0 }), null);
+  assert.equal(guardStartInterval({ minutes: 61 }), null);
+  assert.equal(guardStartInterval({ minutes: '1' }), null);
+  assert.equal(guardStartInterval({ minutes: 0.5 }), 0.5);
+  assert.equal(guardStartInterval({ minutes: 1 }), 1);
+  assert.equal(guardStartInterval({ minutes: 30.257 }), 30.26);
+  assert.equal(guardStartInterval({ minutes: 60 }), 60);
+});
+
+test('LLM model guard accepts bounded non-empty string ids and rejects junk', () => {
+  assert.equal(guardLlmModel(null), null);
+  assert.equal(guardLlmModel({ model: '   ' }), null);
+  assert.equal(guardLlmModel({ model: 42 }), null);
+  assert.equal(guardLlmModel({ model: 'doubao-seed-evolving' }), 'doubao-seed-evolving');
+  const longId = 'x'.repeat(81);
+  assert.equal(guardLlmModel({ model: longId }), null);
 });
 
 test('dialog scoring rewards balanced turns, depth cues and continuity', () => {

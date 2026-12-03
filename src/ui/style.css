@@ -356,6 +356,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 .llm-test { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .test-result { border-radius: var(--radius-sm); padding: 11px 14px; font-size: 13px; line-height: 1.5; }
+.llm-settings { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.llm-field { display: flex; flex-direction: column; gap: 7px; }
+.llm-field-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.interval-input-row { display: flex; align-items: center; gap: 9px; }
+.interval-input-row .text-input { max-width: 130px; }
+.interval-unit { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .test-ok { background: var(--green-soft); color: var(--green); }
 .test-fail { background: var(--danger-soft); }
 

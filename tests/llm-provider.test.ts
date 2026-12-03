@@ -67,16 +67,29 @@ test('the workbench model is pinned to the contract Doubao model by default', as
   assert.equal(calls[0]?.model, 'doubao-seed-evolving');
 });
 
-test('every generation call is hard-pinned to the contract model with no override path', async () => {
+test('a settings model override is resolved per call and switches without a restart', async () => {
+  let override = 'custom-catalog-model';
   const { host, calls } = fakeHost();
-  const provider = new LlmConversationProvider(host);
-  assert.equal(provider.currentModel(), 'doubao-seed-evolving');
+  const provider = new LlmConversationProvider(host, () => override);
   await provider.opener(sampleContext());
+  assert.equal(calls[0]?.model, 'custom-catalog-model');
+  assert.equal(provider.currentModel(), 'custom-catalog-model');
+  // Changing the getter output affects the very next call (no cached resolution).
+  override = 'another-catalog-model';
   await provider.reply(sampleContext(), 'previous message');
-  await provider.closing(sampleContext());
-  assert.equal(calls.length, 3);
-  assert.ok(calls.every((call) => call.model === 'doubao-seed-evolving'));
-  assert.equal(provider.currentModel(), 'doubao-seed-evolving');
+  assert.equal(calls[1]?.model, 'another-catalog-model');
+  assert.equal(provider.currentModel(), 'another-catalog-model');
+});
+
+test('an empty or missing override falls back to the contract default model', async () => {
+  const { host, calls } = fakeHost();
+  const blank = new LlmConversationProvider(host, () => '   ');
+  await blank.opener(sampleContext());
+  assert.equal(calls[0]?.model, DEFAULT_WORKBENCH_MODEL);
+  const none = new LlmConversationProvider(host);
+  await none.reply(sampleContext(), 'previous message');
+  assert.equal(calls[1]?.model, DEFAULT_WORKBENCH_MODEL);
+  assert.equal(none.currentModel(), DEFAULT_WORKBENCH_MODEL);
 });
 
 test('configurable provider serves LLM output and records the provider used', async () => {
@@ -114,6 +127,13 @@ test('disabled LLM mode never calls the host and uses the template engine', asyn
   assert.ok(text.length > 0);
   assert.equal(calls, 0);
   assert.equal(provider.status().lastServedBy, 'mock');
+});
+
+test('isLlmEnabled mirrors the settings flag so the simulation knows when to throttle starts', () => {
+  const enabled = new ConfigurableConversationProvider(settingsStore(true), new LlmConversationProvider(fakeHost().host));
+  assert.equal(enabled.isLlmEnabled(), true);
+  const disabled = new ConfigurableConversationProvider(settingsStore(false), new LlmConversationProvider(fakeHost().host));
+  assert.equal(disabled.isLlmEnabled(), false);
 });
 
 test('self-test reports failure without throwing when the host is unavailable', async () => {
