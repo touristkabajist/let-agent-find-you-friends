@@ -1,5 +1,9 @@
-#LLM-backed conversations 
+# LLM-backed conversations 
 Q: real LLM-backed conversations via the Host LLM capability
+设置llm请求对话，初始默认频率为五分钟一次，默认模型为doubao-seed-evolving。
+将“暂停数字孪生”改为“启动数字孪生”，turn on button的逻辑也相应做反转，往右滑为“启动数字孪生”功能，往左滑为“停止数字孪生”功能。
+允许用户自定义agent发起对话的频率（可填入1-1440，之间的任意整数），单位为“分钟/次”，频率不得高于1分钟/次。允许用户从模型库中选择不同的模型。
+
 A: I'll finish the two remaining screenshot verifications, then start the LLM integration by reading the Host LLM SDK.
 
 
