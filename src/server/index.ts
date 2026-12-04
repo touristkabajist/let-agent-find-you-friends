@@ -7,6 +7,7 @@ import { registerCityRoutes } from './city-routes';
 import { registerSocialRoutes } from './social-routes';
 import { registerCommerceRoutes } from './commerce-routes';
 import { registerLlmRoutes } from './llm-routes';
+import { registerMbtiRoutes } from './mbti-routes';
 import { SimulationEngine } from './simulation';
 import { seedIfNeeded } from './seed';
 import { getSetting } from './agent-repo';
@@ -52,6 +53,7 @@ registerCityRoutes(app, engine);
 registerSocialRoutes(app);
 registerCommerceRoutes(app);
 registerLlmRoutes(app, conversationProvider, app.host);
+registerMbtiRoutes(app);
 
 // Surface the active model and start-rate window for operational visibility.
 const llmEnabled = getSetting<boolean>(app.database, SETTING_LLM_ENABLED, true);

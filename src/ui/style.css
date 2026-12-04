@@ -362,6 +362,28 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .interval-input-row { display: flex; align-items: center; gap: 9px; }
 .interval-input-row .text-input { max-width: 130px; }
 .interval-unit { font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+/* MBTI assessment */
+.mbti-subtitle { margin: 4px 0 12px; }
+.mbti-quiz { display: flex; flex-direction: column; gap: 12px; }
+.mbti-progress-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+.mbti-progress-track { height: 6px; border-radius: 999px; background: var(--cream-deep, #f0e6d8); overflow: hidden; }
+.mbti-progress-fill { height: 100%; border-radius: 999px; background: var(--green); transition: width .25s ease; }
+.mbti-question { font-size: 15px; line-height: 1.6; font-weight: 600; margin: 2px 0; }
+.mbti-scale { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.mbti-scale-option { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 4px; border: 1px solid var(--line, #e2d8c8); border-radius: var(--radius-sm); background: #fffdf8; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .1s ease; }
+.mbti-scale-option:hover { border-color: var(--green); }
+.mbti-scale-option:active { transform: scale(.97); }
+.mbti-scale-on { border-color: var(--green); background: var(--green-soft); }
+.mbti-scale-value { font-size: 13px; font-weight: 800; }
+.mbti-scale-word { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.3; }
+.mbti-scale-on .mbti-scale-word { color: var(--ink, #4a4438); }
+.mbti-result { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
+.mbti-type-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.mbti-type-code { font-size: 30px; font-weight: 800; letter-spacing: .08em; color: var(--green); }
+.mbti-dimension-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mbti-dimension-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.mbti-meter { height: 8px; }
 .test-ok { background: var(--green-soft); color: var(--green); }
 .test-fail { background: var(--danger-soft); }
 

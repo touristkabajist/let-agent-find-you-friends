@@ -15,7 +15,8 @@
 | `server/commerce-repo.ts` | Products, entitlements, payment orders/events, B2B businesses |
 | `server/conversation-engine.ts` | Swappable async `ConversationProvider` interface, mock template dialogue, location/interest-aware banks, anti-repetition, observable quality scoring |
 | `server/llm-provider.ts` | Host LLM provider (`host.llm.generateText` + `listModels`), persona-aware prompts, output sanitization, settings-aware resilient wrapper with mock fallback and status/self-test |
-| `server/llm-routes.ts` | `/api/llm/status`, mode toggle and connectivity self-test endpoints |
+| `server/llm-routes.ts` | `/api/llm/status`, mode toggle, model catalog/selection, start-rate and self-test endpoints |
+| `server/mbti-routes.ts` | MBTI-style assessment read/submit; validated Likert answers scored by the pure contract function and persisted as settings |
 | `server/simulation.ts` | Tick loop: movement, venue scheduling, pairing, dialogue driving, relationship progression, seed history backfill |
 | `server/matching.ts` | Weighted compatibility (default 0.4 duration / 0.6 quality), mutual-interest gating, reasons and real-world activity suggestions |
 | `server/payments.ts` | Modular `PaymentProvider` interface, mock Waffo × Pancake adapter, webhook signature verification, idempotent events, entitlement activation |
@@ -53,7 +54,7 @@
 
 ## Verification
 
-- `node --test tests/*.test.ts` runs 28 contract tests (guards incl. model selection and integer interval validation, scoring math, domain formatting, LLM routing/fallback/sanitization/model resolution, i18n content regressions, conversation-start rate gate) without touching the production database.
+- `node --test tests/*.test.ts` runs 35 contract tests (guards incl. model selection, integer interval and MBTI Likert validation, scoring math, domain formatting, LLM routing/fallback/sanitization/model resolution, i18n content regressions, conversation-start rate gate, MBTI question-bank integrity and four-dimension scoring) without touching the production database.
 - Strict typecheck with the bundled toolchain: `node "/d/Program Files/Floatboat/resources/workbench-toolchain/node_modules/typescript/bin/tsc" --noEmit -p tsconfig.json`.
 - Host `check_workbench_project` runs strict TypeScript and the full server/UI build.
 - Runtime verification uses `workbench_runtime open` followed by browser exercise of onboarding, city ticks, building modals, matchmaking, marketplace checkout, the LLM engine card/self-test and privacy toggles.

@@ -2,6 +2,7 @@
 
 import { ARCHETYPES, COMMUNICATION_STYLES, LOCATIONS, RELATIONSHIP_PREFS, type LocationKey } from './domain.ts';
 import { MAX_START_INTERVAL_MINUTES, MIN_START_INTERVAL_MINUTES } from './llm.ts';
+import { MBTI_QUESTIONS, MBTI_SCALE_VALUES } from './mbti.ts';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -161,6 +162,15 @@ export function guardWeights(body: unknown): { durationWeight: number; qualityWe
 export function guardConnectionRequest(body: unknown): { targetAgentId: string; note: string } | null {
   if (!isRecord(body) || !isString(body.targetAgentId) || body.targetAgentId.length > 80) return null;
   return { targetAgentId: body.targetAgentId, note: clampText(body.note, 280) };
+}
+
+/** MBTI answers: exactly one Likert value (-3..+3) per question, integers only. */
+export function guardMbtiAnswers(body: unknown): number[] | null {
+  if (!isRecord(body) || !Array.isArray(body.answers)) return null;
+  if (body.answers.length !== MBTI_QUESTIONS.length) return null;
+  const allowed = new Set<number>(MBTI_SCALE_VALUES);
+  if (!body.answers.every((value) => typeof value === 'number' && Number.isInteger(value) && allowed.has(value))) return null;
+  return body.answers as number[];
 }
 
 export function guardId(value: unknown): string | null {

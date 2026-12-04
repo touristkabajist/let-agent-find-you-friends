@@ -1,0 +1,46 @@
+// ABOUTME: MBTI-style assessment routes. Answers are validated against the
+// cross-end question bank, scored by the pure contracts/mbti.ts function and
+// persisted as workbench settings (single local user, no extra table needed).
+
+import type { WorkbenchServer } from '../../sdk/runtime.mjs';
+import {
+  MBTI_QUESTIONS,
+  SETTING_MBTI_ANSWERS,
+  SETTING_MBTI_RESULT,
+  scoreMbti,
+  type MbtiResult,
+} from '../contracts/mbti';
+import { getSetting, setSetting } from './agent-repo';
+import { guardMbtiAnswers } from '../contracts/guards';
+import { nowIso } from './util';
+import { badRequest, register, requireUser } from './route-helpers';
+
+export interface MbtiResponse {
+  answers: number[] | null;
+  result: MbtiResult | null;
+  questionCount: number;
+}
+
+export function registerMbtiRoutes(app: WorkbenchServer): void {
+  register(app, 'GET', '/api/mbti', ({ database }) => {
+    requireUser(database);
+    const response: MbtiResponse = {
+      answers: getSetting<number[] | null>(database, SETTING_MBTI_ANSWERS, null),
+      result: getSetting<MbtiResult | null>(database, SETTING_MBTI_RESULT, null),
+      questionCount: MBTI_QUESTIONS.length,
+    };
+    return response;
+  });
+
+  register(app, 'POST', '/api/mbti/answers', ({ database, body }) => {
+    requireUser(database);
+    const answers = guardMbtiAnswers(body);
+    if (!answers) {
+      throw badRequest(`Body must be { "answers": number[] } with exactly ${MBTI_QUESTIONS.length} integers from -3 to 3.`);
+    }
+    const result = scoreMbti(answers, nowIso());
+    setSetting(database, SETTING_MBTI_ANSWERS, answers);
+    setSetting(database, SETTING_MBTI_RESULT, result);
+    return { answers, result, questionCount: MBTI_QUESTIONS.length };
+  });
+}

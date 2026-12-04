@@ -126,4 +126,23 @@ export interface LlmTestResult {
   error?: string;
 }
 
+export interface MbtiDimensionScore {
+  dimension: 'EI' | 'SN' | 'TF' | 'JP';
+  pole: string;
+  score: number;
+  percent: number;
+}
+
+export interface MbtiResult {
+  type: string;
+  dimensions: MbtiDimensionScore[];
+  completedAt: string;
+}
+
+export interface MbtiResponse {
+  answers: number[] | null;
+  result: MbtiResult | null;
+  questionCount: number;
+}
+
 export type { CheckoutSession, ImportAnalysis };

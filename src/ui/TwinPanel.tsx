@@ -10,6 +10,7 @@ import type {
 import { api, type MeResponse, type MemoriesResponse } from './api';
 import { useI18n, ALL_ARCHETYPES, ALL_STYLES, ALL_PREFS, ALL_INTERESTS } from './i18n';
 import { LlmEngineCard } from './LlmEngineCard';
+import { MbtiTest } from './MbtiTest';
 
 const VISIBLE_MEMORY_LIMIT = 8;
 
@@ -162,6 +163,8 @@ export function TwinPanel({ me, city, equippedName, onChanged }: TwinPanelProps)
           )}
         </section>
       </div>
+
+      <MbtiTest />
 
       <LlmEngineCard />
 

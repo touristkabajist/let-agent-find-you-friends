@@ -186,6 +186,16 @@
     },
     {
       "method": "GET",
+      "path": "/api/mbti",
+      "status": 200,
+      "body": {
+        "answers": null,
+        "result": null,
+        "questionCount": 16
+      }
+    },
+    {
+      "method": "GET",
       "path": "/api/locations",
       "status": 200,
       "body": {
