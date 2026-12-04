@@ -173,6 +173,14 @@ export function guardMbtiAnswers(body: unknown): number[] | null {
   return body.answers as number[];
 }
 
+/** Custom MBTI configuration: exactly four integer first-pole percentages from 0 to 100. */
+export function guardMbtiPercents(body: unknown): number[] | null {
+  if (!isRecord(body) || !Array.isArray(body.percents)) return null;
+  if (body.percents.length !== 4) return null;
+  if (!body.percents.every((value) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100)) return null;
+  return body.percents as number[];
+}
+
 export function guardId(value: unknown): string | null {
   return isString(value) && value.length > 0 && value.length <= 80 ? value : null;
 }

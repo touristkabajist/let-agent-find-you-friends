@@ -4,9 +4,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MBTI_DIMENSIONS, MBTI_POLE_LABELS, MBTI_QUESTIONS, MBTI_SCALE_VALUES, scoreMbti,
+  MBTI_DIMENSIONS, MBTI_POLE_LABELS, MBTI_QUESTIONS, MBTI_SCALE_VALUES, MBTI_TYPES,
+  buildCustomMbti, mbtiTypeFromPercents, scoreMbti,
 } from '../src/contracts/mbti.ts';
-import { guardMbtiAnswers } from '../src/contracts/guards.ts';
+import { guardMbtiAnswers, guardMbtiPercents } from '../src/contracts/guards.ts';
+import { zhDictionary } from '../src/ui/i18n-content.data.ts';
 
 test('question bank has unique ids, bilingual text and four questions per dimension', () => {
   assert.equal(MBTI_QUESTIONS.length, 16);
@@ -86,4 +88,68 @@ test('pole labels cover all eight letters in both languages', () => {
     assert.ok(label.en.length > 0 && label.zh.length > 0);
   }
   assert.equal(MBTI_SCALE_VALUES.length, 7);
+});
+
+test('the Chinese module title is renamed to 四维人格（MBTI）', () => {
+  assert.equal(zhDictionary.mbti.title, '四维人格（MBTI）');
+});
+
+test('the type catalog contains exactly the 16 MBTI combinations', () => {
+  assert.equal(MBTI_TYPES.length, 16);
+  assert.equal(new Set(MBTI_TYPES).size, 16);
+  for (const type of MBTI_TYPES) {
+    assert.match(type, /^[EI][SN][TF][JP]$/);
+  }
+});
+
+test('type preview resolves first poles at 50 percent or above and second poles below', () => {
+  assert.equal(mbtiTypeFromPercents([50, 50, 50, 50]), 'ESTJ');
+  assert.equal(mbtiTypeFromPercents([100, 100, 100, 100]), 'ESTJ');
+  assert.equal(mbtiTypeFromPercents([0, 0, 0, 0]), 'INFP');
+  assert.equal(mbtiTypeFromPercents([49, 51, 30, 80]), 'ISFJ');
+  assert.equal(mbtiTypeFromPercents([75, 25, 75, 25]), 'ENTP');
+});
+
+test('custom percent builder keeps integer percents and back-projects signed scores', () => {
+  const result = buildCustomMbti([75, 40, 50, 100], '2026-02-01T00:00:00.000Z');
+  assert.equal(result.type, 'ENTJ');
+  assert.equal(result.completedAt, '2026-02-01T00:00:00.000Z');
+  const byDimension = Object.fromEntries(result.dimensions.map((entry) => [entry.dimension, entry]));
+  assert.equal(byDimension.EI.pole, 'E');
+  assert.equal(byDimension.EI.percent, 75);
+  assert.equal(byDimension.EI.score, 6);
+  assert.equal(byDimension.SN.pole, 'N');
+  assert.equal(byDimension.SN.percent, 60);
+  assert.equal(byDimension.TF.pole, 'T');
+  assert.equal(byDimension.TF.percent, 50);
+  assert.equal(byDimension.TF.score, 0);
+  assert.equal(byDimension.JP.pole, 'J');
+  assert.equal(byDimension.JP.percent, 100);
+  assert.equal(byDimension.JP.score, 12);
+});
+
+test('percent guard accepts exactly four integers 0..100 and rejects everything else', () => {
+  assert.deepEqual(guardMbtiPercents({ percents: [0, 50, 100, 1] }), [0, 50, 100, 1]);
+  assert.equal(guardMbtiPercents(null), null);
+  assert.equal(guardMbtiPercents({}), null);
+  assert.equal(guardMbtiPercents({ percents: [] }), null);
+  assert.equal(guardMbtiPercents({ percents: [50, 50, 50] }), null);
+  assert.equal(guardMbtiPercents({ percents: [50, 50, 50, 50, 50] }), null);
+  assert.equal(guardMbtiPercents({ percents: [-1, 50, 50, 50] }), null);
+  assert.equal(guardMbtiPercents({ percents: [50, 101, 50, 50] }), null);
+  assert.equal(guardMbtiPercents({ percents: [50.5, 50, 50, 50] }), null);
+  assert.equal(guardMbtiPercents({ percents: ['50', 50, 50, 50] }), null);
+});
+
+test('quiz and custom builders agree on the same first-pole percentages', () => {
+  // Neutral quiz answers resolve to 50/50 first poles, matching a neutral custom build.
+  const quiz = scoreMbti(MBTI_QUESTIONS.map(() => 0), '2026-03-01T00:00:00.000Z');
+  const custom = buildCustomMbti([50, 50, 50, 50], '2026-03-01T00:00:00.000Z');
+  assert.equal(quiz.type, custom.type);
+  for (const dimension of MBTI_DIMENSIONS) {
+    const a = quiz.dimensions.find((entry) => entry.dimension === dimension);
+    const b = custom.dimensions.find((entry) => entry.dimension === dimension);
+    assert.equal(a?.pole, b?.pole);
+    assert.equal(a?.percent, b?.percent);
+  }
 });

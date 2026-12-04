@@ -1,23 +1,27 @@
-// ABOUTME: MBTI-style four-dimension personality assessment card. Renders the
-// bilingual original question bank from contracts/mbti.ts, collects seven-point
-// Likert answers, submits them to the scoring route and displays the four-letter
-// type with per-dimension bars. Progress and answers survive language switches.
+// ABOUTME: MBTI-style four-dimension personality assessment card. Two entry paths:
+// the 16-question Likert quiz (contracts/mbti.ts original bilingual bank) and a
+// manual customizer that picks one of the 16 types or sets integer first-pole
+// percentages on four sliders, with a live type preview. Both paths persist via
+// the same settings-backed result shape, so the result view never branches.
 
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowRight, LoaderCircle, RefreshCw, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
 import {
-  MBTI_DIMENSIONS, MBTI_POLE_LABELS, MBTI_QUESTIONS, MBTI_SCALE_VALUES,
+  MBTI_DIMENSIONS, MBTI_POLE_LABELS, MBTI_QUESTIONS, MBTI_SCALE_VALUES, MBTI_TYPES,
+  mbtiTypeFromPercents,
   type MbtiPole,
 } from '../contracts/mbti';
 import { api, type MbtiResponse, type MbtiResult } from './api';
 import { useI18n } from './i18n';
 
-type Phase = 'idle' | 'quiz' | 'submitting';
+type Phase = 'idle' | 'quiz' | 'submitting' | 'custom';
 
 const SCALE_LABEL_KEYS = [
   'mbti.scale0', 'mbti.scale1', 'mbti.scale2', 'mbti.scale3',
   'mbti.scale4', 'mbti.scale5', 'mbti.scale6',
 ] as const;
+
+const NEUTRAL_PERCENTS = [50, 50, 50, 50];
 
 export function MbtiTest() {
   const { t, lang } = useI18n();
@@ -26,7 +30,10 @@ export function MbtiTest() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Array<number | null>>([]);
+  const [percents, setPercents] = useState<number[]>(NEUTRAL_PERCENTS);
+  const [customSaving, setCustomSaving] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -34,6 +41,7 @@ export function MbtiTest() {
       const response = await api.get<MbtiResponse>('/api/mbti');
       setData(response);
       setAnswers(Array.from({ length: response.questionCount }, () => null));
+      if (response.result) setPercents(extractPercents(response.result));
     } catch {
       setFailed(true);
     }
@@ -47,24 +55,57 @@ export function MbtiTest() {
     setAnswers(Array.from({ length: MBTI_QUESTIONS.length }, () => null));
     setIndex(0);
     setError('');
+    setNotice('');
     setPhase('quiz');
+  }
+
+  function startCustom() {
+    setPercents(data?.result ? extractPercents(data.result) : NEUTRAL_PERCENTS);
+    setError('');
+    setNotice('');
+    setPhase('custom');
   }
 
   function choose(value: number) {
     setAnswers((current) => current.map((item, i) => (i === index ? value : item)));
   }
 
-  async function submit() {
+  async function submitQuiz() {
     if (answers.some((answer) => answer === null)) return;
     setPhase('submitting');
     setError('');
     try {
       const response = await api.post<MbtiResponse>('/api/mbti/answers', { answers: answers as number[] });
       setData(response);
+      setPercents(response.result ? extractPercents(response.result) : NEUTRAL_PERCENTS);
+      setNotice('');
       setPhase('idle');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('mbti.submitFailed'));
       setPhase('quiz');
+    }
+  }
+
+  function setPercent(dimensionIndex: number, value: number) {
+    setPercents((current) => current.map((entry, i) => (i === dimensionIndex ? value : entry)));
+  }
+
+  function applyType(type: string) {
+    setPercents(MBTI_DIMENSIONS.map((dimension, index) => ([...dimension][0] === type[index] ? 75 : 25)));
+  }
+
+  async function saveCustom() {
+    setCustomSaving(true);
+    setError('');
+    try {
+      const response = await api.put<MbtiResponse>('/api/mbti/custom', { percents });
+      setData(response);
+      setNotice(t('mbti.customSaved'));
+      setPhase('idle');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t('mbti.customFailed'));
+    } finally {
+      setCustomSaving(false);
     }
   }
 
@@ -80,6 +121,7 @@ export function MbtiTest() {
   const question = MBTI_QUESTIONS[index];
   const currentAnswer = answers[index] ?? null;
   const total = MBTI_QUESTIONS.length;
+  const liveType = mbtiTypeFromPercents(percents);
 
   return (
     <section className="card mbti-card">
@@ -119,7 +161,7 @@ export function MbtiTest() {
                 {t('mbti.next')}
               </button>
             ) : (
-              <button type="button" className="primary-button compact" disabled={currentAnswer === null || phase === 'submitting'} onClick={() => void submit()}>
+              <button type="button" className="primary-button compact" disabled={currentAnswer === null || phase === 'submitting'} onClick={() => void submitQuiz()}>
                 {phase === 'submitting' ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />}
                 {t('mbti.submit')}
               </button>
@@ -128,18 +170,84 @@ export function MbtiTest() {
         </div>
       )}
 
+      {phase === 'custom' && (
+        <div className="mbti-custom">
+          <h4 className="mbti-custom-title"><SlidersHorizontal size={15} aria-hidden="true" /> {t('mbti.customizeTitle')}</h4>
+          <p className="muted small">{t('mbti.customHint')}</p>
+          <label className="mbti-type-select">
+            <span className="field-label">{t('mbti.typeLabel')}</span>
+            <select className="text-input" value={liveType} onChange={(event) => applyType(event.target.value)}>
+              {MBTI_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+            </select>
+          </label>
+          <div className="mbti-live-type" aria-live="polite">
+            <span className="mbti-type-code">{liveType}</span>
+          </div>
+          <ul className="mbti-dimension-list mbti-slider-list">
+            {MBTI_DIMENSIONS.map((dimension, dimensionIndex) => {
+              const firstPole = [...dimension][0] as MbtiPole;
+              const secondPole = [...dimension][1] as MbtiPole;
+              const firstPercent = percents[dimensionIndex] ?? 50;
+              return (
+                <li key={dimension} className="mbti-dimension mbti-slider-row">
+                  <div className="mbti-dimension-head">
+                    <strong>{t(`mbti.dim${dimension}`)}</strong>
+                    <span className="muted small">
+                      {MBTI_POLE_LABELS[firstPole][lang]} {firstPercent}% · {MBTI_POLE_LABELS[secondPole][lang]} {100 - firstPercent}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={firstPercent}
+                    aria-label={t(`mbti.dim${dimension}`)}
+                    onChange={(event) => setPercent(dimensionIndex, Number(event.target.value))}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          {error && <p className="error-text small" role="alert">{error}</p>}
+          <div className="button-row">
+            <button type="button" className="secondary-button compact" onClick={() => setPhase('idle')}>
+              {t('common.back')}
+            </button>
+            <button type="button" className="primary-button compact" disabled={customSaving} onClick={() => void saveCustom()}>
+              {customSaving ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
+              {t('mbti.saveCustom')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {phase === 'idle' && (
         <>
           {data?.result ? <MbtiResultView result={data.result} lang={lang} /> : <p className="muted small">{t('mbti.intro')}</p>}
+          {notice && <p className="success-text small" role="status">{notice}</p>}
           <div className="button-row">
             <button type="button" className="primary-button compact" onClick={startQuiz}>
               <RefreshCw size={15} aria-hidden="true" /> {data?.result ? t('mbti.retake') : t('mbti.start')}
+            </button>
+            <button type="button" className="secondary-button compact" onClick={startCustom}>
+              <SlidersHorizontal size={15} aria-hidden="true" /> {t('mbti.customizeTitle')}
             </button>
           </div>
         </>
       )}
     </section>
   );
+}
+
+/** Convert a persisted result back into first-pole percentages for the customizer sliders. */
+function extractPercents(result: MbtiResult): number[] {
+  return MBTI_DIMENSIONS.map((dimension) => {
+    const score = result.dimensions.find((entry) => entry.dimension === dimension);
+    if (!score) return 50;
+    const firstPole = [...dimension][0];
+    return score.pole === firstPole ? score.percent : 100 - score.percent;
+  });
 }
 
 function MbtiResultView({ result, lang }: { result: MbtiResult; lang: 'en' | 'zh' }) {

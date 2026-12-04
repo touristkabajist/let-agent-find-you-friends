@@ -7,11 +7,12 @@ import {
   MBTI_QUESTIONS,
   SETTING_MBTI_ANSWERS,
   SETTING_MBTI_RESULT,
+  buildCustomMbti,
   scoreMbti,
   type MbtiResult,
 } from '../contracts/mbti';
 import { getSetting, setSetting } from './agent-repo';
-import { guardMbtiAnswers } from '../contracts/guards';
+import { guardMbtiAnswers, guardMbtiPercents } from '../contracts/guards';
 import { nowIso } from './util';
 import { badRequest, register, requireUser } from './route-helpers';
 
@@ -42,5 +43,18 @@ export function registerMbtiRoutes(app: WorkbenchServer): void {
     setSetting(database, SETTING_MBTI_ANSWERS, answers);
     setSetting(database, SETTING_MBTI_RESULT, result);
     return { answers, result, questionCount: MBTI_QUESTIONS.length };
+  });
+
+  register(app, 'PUT', '/api/mbti/custom', ({ database, body }) => {
+    requireUser(database);
+    const percents = guardMbtiPercents(body);
+    if (!percents) {
+      throw badRequest('Body must be { "percents": number[] } with exactly four integers from 0 to 100.');
+    }
+    const result = buildCustomMbti(percents, nowIso());
+    // Manual configuration replaces any quiz answers; the result alone is authoritative.
+    setSetting(database, SETTING_MBTI_ANSWERS, null);
+    setSetting(database, SETTING_MBTI_RESULT, result);
+    return { answers: null, result, questionCount: MBTI_QUESTIONS.length };
   });
 }

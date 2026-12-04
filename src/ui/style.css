@@ -384,6 +384,13 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .mbti-dimension-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .mbti-dimension-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .mbti-meter { height: 8px; }
+.mbti-custom { display: flex; flex-direction: column; gap: 12px; }
+.mbti-custom-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px; }
+.mbti-type-select { display: flex; flex-direction: column; gap: 6px; }
+.mbti-live-type { display: flex; align-items: center; gap: 10px; }
+.mbti-live-type .mbti-type-code { font-size: 26px; }
+.mbti-slider-list { gap: 14px; }
+.mbti-slider-row input[type="range"] { width: 100%; accent-color: var(--green); cursor: pointer; }
 .test-ok { background: var(--green-soft); color: var(--green); }
 .test-fail { background: var(--danger-soft); }
 

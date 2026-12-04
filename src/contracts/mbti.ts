@@ -115,3 +115,45 @@ export const MBTI_POLE_LABELS: Record<MbtiPole, { en: string; zh: string }> = {
   J: { en: 'Judging', zh: '判断' },
   P: { en: 'Perceiving', zh: '知觉' },
 };
+
+/** All 16 MBTI type codes, ordered by the four dichotomies. */
+export const MBTI_TYPES: readonly string[] = MBTI_DIMENSIONS.reduce<string[]>(
+  (acc, dimension) => {
+    const [first, second] = [...dimension] as [MbtiPole, MbtiPole];
+    if (acc.length === 0) return [first, second];
+    return acc.flatMap((prefix) => [`${prefix}${first}`, `${prefix}${second}`]);
+  },
+  [],
+);
+
+/**
+ * Derive a four-letter type from first-pole percentages (E/S/T/J share,
+ * integer 0..100 each). A share of 50 or more resolves to the first pole,
+ * mirroring the tie rule of scoreMbti.
+ */
+export function mbtiTypeFromPercents(percents: number[]): string {
+  return MBTI_DIMENSIONS.map((dimension, index) => {
+    const firstPolePercent = percents[index] ?? 50;
+    return firstPolePercent >= 50 ? FIRST_POLE[dimension] : SECOND_POLE[dimension];
+  }).join('');
+}
+
+/**
+ * Build a persisted-style result from manually configured first-pole
+ * percentages. The signed score is back-projected onto the Likert scale
+ * (range -MAX_ABS_SUM..+MAX_ABS_SUM) so custom and quiz results share one shape.
+ */
+export function buildCustomMbti(percents: number[], completedAt: string): MbtiResult {
+  const dimensions = MBTI_DIMENSIONS.map((dimension, index) => {
+    const firstPolePercent = percents[index] ?? 50;
+    const pole: MbtiPole = firstPolePercent >= 50 ? FIRST_POLE[dimension] : SECOND_POLE[dimension];
+    const percent = pole === FIRST_POLE[dimension] ? firstPolePercent : 100 - firstPolePercent;
+    const score = Math.round(((firstPolePercent - 50) / 50) * MAX_ABS_SUM);
+    return { dimension, pole, score, percent };
+  });
+  return {
+    type: dimensions.map((entry) => entry.pole).join(''),
+    dimensions,
+    completedAt,
+  };
+}
