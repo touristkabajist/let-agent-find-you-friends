@@ -50,16 +50,17 @@ test('connection request guard requires a target agent id', () => {
   );
 });
 
-test('start-interval guard enforces the 0.5..60 minutes-per-start window', () => {
+test('start-interval guard accepts only integer minutes from 1 to 1440 per start', () => {
   assert.equal(guardStartInterval(null), null);
-  assert.equal(guardStartInterval({ minutes: 0.25 }), null);
-  assert.equal(guardStartInterval({ minutes: 0 }), null);
-  assert.equal(guardStartInterval({ minutes: 61 }), null);
   assert.equal(guardStartInterval({ minutes: '1' }), null);
-  assert.equal(guardStartInterval({ minutes: 0.5 }), 0.5);
+  assert.equal(guardStartInterval({ minutes: 0 }), null);
+  assert.equal(guardStartInterval({ minutes: 0.5 }), null);
+  assert.equal(guardStartInterval({ minutes: 1.5 }), null);
+  assert.equal(guardStartInterval({ minutes: 1441 }), null);
   assert.equal(guardStartInterval({ minutes: 1 }), 1);
-  assert.equal(guardStartInterval({ minutes: 30.257 }), 30.26);
+  assert.equal(guardStartInterval({ minutes: 5 }), 5);
   assert.equal(guardStartInterval({ minutes: 60 }), 60);
+  assert.equal(guardStartInterval({ minutes: 1440 }), 1440);
 });
 
 test('LLM model guard accepts bounded non-empty string ids and rejects junk', () => {

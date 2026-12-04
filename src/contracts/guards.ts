@@ -173,10 +173,11 @@ export function guardLlmModel(body: unknown): string | null {
   return model.length > 0 && model.length <= 80 ? model : null;
 }
 
-/** Conversation start frequency in minutes per start; rejects anything faster than 0.5 minutes/time. */
+/** Conversation start frequency in minutes per start; integer values from 1 to 1440 only. */
 export function guardStartInterval(body: unknown): number | null {
   if (!isRecord(body) || !isNumber(body.minutes)) return null;
-  const minutes = Math.round(body.minutes * 100) / 100;
+  if (!Number.isInteger(body.minutes)) return null;
+  const minutes = body.minutes;
   if (minutes < MIN_START_INTERVAL_MINUTES || minutes > MAX_START_INTERVAL_MINUTES) return null;
   return minutes;
 }

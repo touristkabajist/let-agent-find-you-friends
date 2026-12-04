@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Cpu, FlaskConical, LoaderCircle, Save, Sparkles, TriangleAlert } from 'lucide-react';
-import { MAX_START_INTERVAL_MINUTES } from '../contracts/llm';
+import { MAX_START_INTERVAL_MINUTES, MIN_START_INTERVAL_MINUTES } from '../contracts/llm';
 import { api, type LlmModelOption, type LlmStatus, type LlmTestResult } from './api';
 import { useI18n } from './i18n';
 
@@ -97,8 +97,8 @@ export function LlmEngineCard() {
     setIntervalError('');
     setIntervalSaved(false);
     const minutes = Number(intervalInput);
-    const min = status?.minIntervalMinutes ?? 0.5;
-    if (!Number.isFinite(minutes) || minutes < min || minutes > MAX_START_INTERVAL_MINUTES) {
+    const min = status?.minIntervalMinutes ?? MIN_START_INTERVAL_MINUTES;
+    if (!Number.isInteger(minutes) || minutes < min || minutes > MAX_START_INTERVAL_MINUTES) {
       setIntervalError(t('llm.intervalInvalid', {
         min,
         max: MAX_START_INTERVAL_MINUTES,
@@ -195,7 +195,7 @@ export function LlmEngineCard() {
                   className="text-input"
                   min={status.minIntervalMinutes}
                   max={MAX_START_INTERVAL_MINUTES}
-                  step={0.5}
+                  step={1}
                   value={intervalInput}
                   onChange={(event) => { setIntervalInput(event.target.value); setIntervalSaved(false); setIntervalError(''); }}
                 />

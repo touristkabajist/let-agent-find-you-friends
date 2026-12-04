@@ -50,7 +50,7 @@ test('a live getter source lets settings changes take effect without rebuilding 
   gate.markStarted();
   now += 30_000;
   assert.equal(gate.canStart(), false);
-  // User raises the frequency ceiling to 0.5 minutes/time: 30s window now satisfied.
+  // A shorter live window (e.g. a 30s setting) takes effect without rebuilding the gate.
   intervalMs = 30_000;
   assert.equal(gate.canStart(), true);
   assert.equal(gate.msUntilNextStart(), 0);

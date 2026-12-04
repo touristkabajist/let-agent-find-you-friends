@@ -104,13 +104,13 @@ export function TwinPanel({ me, city, equippedName, onChanged }: TwinPanelProps)
           <h3 className="card-title"><Lock size={16} aria-hidden="true" /> {t('twin.privacyTitle')}</h3>
           <div className="toggle-list">
             <ToggleRow
-              label={t('twin.pauseLabel')}
-              hint={t('twin.pauseHint')}
-              checked={agent.paused}
+              label={t('twin.startLabel')}
+              hint={t('twin.startHint')}
+              checked={!agent.paused}
               disabled={busy}
-              onChange={(paused) => run(
-                () => api.post(`/api/agents/${agent.agentId}/pause`, { paused }),
-                paused ? t('twin.pauseOn') : t('twin.pauseOff'),
+              onChange={(running) => run(
+                () => api.post(`/api/agents/${agent.agentId}/pause`, { paused: !running }),
+                running ? t('twin.startOn') : t('twin.startOff'),
               )}
             />
             <ToggleRow

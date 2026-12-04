@@ -17,6 +17,11 @@ import {
 } from './conversation-engine';
 import { ConversationStartGate } from './conversation-gate';
 import { createId, createRng, isoDaysAgo, nowIso, pickOne, shuffle, type Db } from './util';
+import {
+  DEFAULT_START_INTERVAL_MINUTES,
+  MAX_START_INTERVAL_MINUTES,
+  MIN_START_INTERVAL_MINUTES,
+} from '../contracts/llm';
 
 const TICK_MS = 2200;
 const SIM_SECONDS_PER_TICK = 30;
@@ -115,10 +120,18 @@ export class SimulationEngine {
   /**
    * Bind the conversation-start gate to a live minutes-per-start source (settings-backed).
    * The gate converts minutes to milliseconds on every read, so setting changes apply
-   * on the next tick without restarting the engine.
+   * on the next tick without restarting the engine. Out-of-range or non-finite values
+   * are clamped to the contract bounds (default when unreadable) so legacy stored values
+   * from older bounds can never break pairing.
    */
   bindStartInterval(minutesSource: () => number): void {
-    this.startGate.setIntervalSource(() => Math.max(0, minutesSource()) * 60_000);
+    this.startGate.setIntervalSource(() => {
+      const raw = minutesSource();
+      const minutes = Number.isFinite(raw)
+        ? Math.min(MAX_START_INTERVAL_MINUTES, Math.max(MIN_START_INTERVAL_MINUTES, raw))
+        : DEFAULT_START_INTERVAL_MINUTES;
+      return minutes * 60_000;
+    });
   }
 
   status(): SimulationStatus {

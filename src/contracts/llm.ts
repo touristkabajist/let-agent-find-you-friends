@@ -18,13 +18,13 @@ export const SETTING_LLM_START_INTERVAL_MINUTES = 'llm_start_interval_minutes';
 export const WORKBENCH_LLM_MODEL = 'doubao-seed-evolving';
 
 /** Initial frequency shown in the UI and used before the user changes it. */
-export const DEFAULT_START_INTERVAL_MINUTES = 1;
+export const DEFAULT_START_INTERVAL_MINUTES = 5;
 
 /**
  * Smallest allowed interval in minutes per start. Frequencies higher than
- * 0.5 minutes/time (i.e. intervals below 30s) are rejected.
+ * 1 minute/time (sub-minute or non-integer values) are rejected.
  */
-export const MIN_START_INTERVAL_MINUTES = 0.5;
+export const MIN_START_INTERVAL_MINUTES = 1;
 
-/** Sanity upper bound so a misconfigured setting cannot pause pairing forever. */
-export const MAX_START_INTERVAL_MINUTES = 60;
+/** Upper bound: one full day between conversation starts. Integer minutes only. */
+export const MAX_START_INTERVAL_MINUTES = 1440;

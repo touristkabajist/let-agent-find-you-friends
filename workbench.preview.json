@@ -178,8 +178,8 @@
         "enabled": true,
         "available": false,
         "model": "doubao-seed-evolving",
-        "startIntervalMinutes": 1,
-        "minIntervalMinutes": 0.5,
+        "startIntervalMinutes": 5,
+        "minIntervalMinutes": 1,
         "lastServedBy": "mock",
         "lastError": null
       }

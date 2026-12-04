@@ -1,12 +1,13 @@
 // ABOUTME: LLM conversation engine status, mode toggle, model selection, start-rate
 // configuration and connectivity self-test. Model ids are validated against the
 // live Host catalog before being persisted; the frequency guard mirrors the
-// contracts/llm.ts bounds (0.5..60 minutes per conversation start).
+// contracts/llm.ts bounds (integer 1..1440 minutes per conversation start).
 
 import type { HostClient } from '../../sdk/host.mjs';
 import type { WorkbenchServer } from '../../sdk/runtime.mjs';
 import {
   DEFAULT_START_INTERVAL_MINUTES,
+  MAX_START_INTERVAL_MINUTES,
   MIN_START_INTERVAL_MINUTES,
   SETTING_LLM_MODEL,
   SETTING_LLM_START_INTERVAL_MINUTES,
@@ -89,7 +90,7 @@ export function registerLlmRoutes(
     requireUser(database);
     const minutes = guardStartInterval(body);
     if (minutes === null) {
-      throw badRequest(`Body must be { "minutes": number } between ${MIN_START_INTERVAL_MINUTES} and 60 minutes per start.`);
+      throw badRequest(`Body must be { "minutes": integer } between ${MIN_START_INTERVAL_MINUTES} and ${MAX_START_INTERVAL_MINUTES} minutes per start.`);
     }
     setSetting(database, SETTING_LLM_START_INTERVAL_MINUTES, minutes);
     return { minutes, minIntervalMinutes: MIN_START_INTERVAL_MINUTES };
