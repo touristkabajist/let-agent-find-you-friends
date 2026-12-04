@@ -8,6 +8,7 @@ import { registerSocialRoutes } from './social-routes';
 import { registerCommerceRoutes } from './commerce-routes';
 import { registerLlmRoutes } from './llm-routes';
 import { registerMbtiRoutes } from './mbti-routes';
+import { MbtiWeeklyScheduler } from './mbti-scheduler';
 import { SimulationEngine } from './simulation';
 import { seedIfNeeded } from './seed';
 import { getSetting } from './agent-repo';
@@ -45,6 +46,9 @@ engine.bindStartInterval(() => getSetting<number>(
   SETTING_LLM_START_INTERVAL_MINUTES,
   DEFAULT_START_INTERVAL_MINUTES,
 ));
+
+// Weekly MBTI assessment: every Monday 00:00 (UTC+8), idempotent via a settings marker.
+const mbtiScheduler = new MbtiWeeklyScheduler(app.database);
 await seedIfNeeded(app.database, engine);
 
 registerAppRoute(app);
@@ -53,7 +57,7 @@ registerCityRoutes(app, engine);
 registerSocialRoutes(app);
 registerCommerceRoutes(app);
 registerLlmRoutes(app, conversationProvider, app.host);
-registerMbtiRoutes(app);
+registerMbtiRoutes(app, mbtiScheduler);
 
 // Surface the active model and start-rate window for operational visibility.
 const llmEnabled = getSetting<boolean>(app.database, SETTING_LLM_ENABLED, true);
@@ -64,5 +68,14 @@ process.stdout.write(
 );
 
 engine.start();
+mbtiScheduler.start();
+// Startup catch-up: performs the weekly run immediately if the current Monday
+// boundary was missed while the workbench was offline (no-op when already done).
+try {
+  const catchUp = mbtiScheduler.runDue();
+  process.stdout.write(`mbti-weekly: ran=${catchUp.ran} boundary=${catchUp.boundary} agents=${catchUp.agents.length}\n`);
+} catch (error) {
+  process.stdout.write(`mbti-weekly-catchup-failed: ${error instanceof Error ? error.message : String(error)}\n`);
+}
 const listener = await app.listen();
 process.stdout.write(`agent-networking listening on ${listener.url}\n`);

@@ -196,6 +196,23 @@
     },
     {
       "method": "GET",
+      "path": "/api/mbti/history",
+      "status": 200,
+      "body": {
+        "history": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/mbti/run-weekly",
+      "status": 200,
+      "body": {
+        "summary": { "ran": false, "boundary": "2026-01-05T00:00:00.000Z", "agents": [] },
+        "recent": []
+      }
+    },
+    {
+      "method": "GET",
       "path": "/api/locations",
       "status": 200,
       "body": {

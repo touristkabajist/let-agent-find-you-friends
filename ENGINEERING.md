@@ -16,7 +16,8 @@
 | `server/conversation-engine.ts` | Swappable async `ConversationProvider` interface, mock template dialogue, location/interest-aware banks, anti-repetition, observable quality scoring |
 | `server/llm-provider.ts` | Host LLM provider (`host.llm.generateText` + `listModels`), persona-aware prompts, output sanitization, settings-aware resilient wrapper with mock fallback and status/self-test |
 | `server/llm-routes.ts` | `/api/llm/status`, mode toggle, model catalog/selection, start-rate and self-test endpoints |
-| `server/mbti-routes.ts` | MBTI-style assessment: Likert quiz submission plus a customizer route (`PUT /api/mbti/custom`) for one of the 16 types via integer dimension percentages; results persist as settings |
+| `server/mbti-routes.ts` | MBTI quiz/customizer routes plus history read and the weekly run trigger; validated inputs scored by pure contract functions |
+| `server/mbti-scheduler.ts` | Weekly MBTI assessment every Monday 00:00 (UTC+8): deterministic per-agent/per-week Likert answers, idempotent settings marker, restart catch-up and append-only history writes |
 | `server/simulation.ts` | Tick loop: movement, venue scheduling, pairing, dialogue driving, relationship progression, seed history backfill |
 | `server/matching.ts` | Weighted compatibility (default 0.4 duration / 0.6 quality), mutual-interest gating, reasons and real-world activity suggestions |
 | `server/payments.ts` | Modular `PaymentProvider` interface, mock Waffo × Pancake adapter, webhook signature verification, idempotent events, entitlement activation |
@@ -26,7 +27,7 @@
 
 ## Persistence
 
-- Append-only migrations: `0001_initial.sql` (host scaffold) and `0002_agent_networking.sql` (all business tables). Schema changes always arrive as new migration files.
+- Append-only migrations: `0001_initial.sql` (host scaffold), `0002_agent_networking.sql` (all business tables) and `0003_mbti_history.sql` (append-only `mbti_history`). Schema changes always arrive as new migration files.
 - Meaningful conversation duration is accumulated per 30 simulation-second tick of active dialogue; idle time is never counted. Quality components (reciprocity, depth, engagement, continuity) are stored on each ended conversation and feed both relationships and matchmaking.
 - Payment orders carry a unique idempotency key; webhook events dedupe on `provider_event_id`; entitlements activate only from verified provider events, never from a frontend redirect.
 
@@ -37,6 +38,7 @@
 - The simulation tick is async with a reentrancy guard so overlapping LLM latency never stacks ticks; the manual tick route awaits completion.
 - Conversation starts are rate-limited by `server/conversation-gate.ts` (`ConversationStartGate`): while the provider reports `isLlmEnabled()`, `pairConversations` starts at most one new conversation per configured interval across the whole city, regardless of tick cadence or manual ticks. The interval source is settings-backed (`llm_start_interval_minutes`, default 5 minutes, integer range 1–1440 minutes/time) and re-read on every tick, so UI changes apply without an engine restart; the engine clamps unreadable or legacy out-of-range values to the contract bounds instead of breaking pairing. Replies inside an ongoing conversation and deterministic seed/backfill mock generation are not throttled; mock-only providers (LLM mode off, no `isLlmEnabled` gate) keep the original unthrottled pairing pace.
 - Health/medical data is never collected or used; the hospital venue only models volunteering and community activities.
+- **Weekly MBTI assessment:** `MbtiWeeklyScheduler` wakes every 60s and, when the current Monday 00:00 (UTC+8) boundary is newer than the persisted `mbti_last_scheduled_for` marker, runs one assessment per user-owned twin (`agents.user_id IS NOT NULL`; NPC residents are excluded). Answers come from `generateScheduledAnswers`, an FNV-seeded deterministic RNG keyed by agent id plus the week boundary, so a given agent-week always reproduces the same test while weeks vary. Every result appends an immutable `mbti_history` row (`source = scheduled`); quiz and customizer submissions append rows with the same append-only contract, and the weekly marker makes both the interval loop and startup catch-up idempotent (no duplicate runs for a missed week). The current-result settings KV is never overwritten by scheduled runs.
 
 ## Deliberate MVP trade-offs
 
@@ -54,7 +56,7 @@
 
 ## Verification
 
-- `node --test tests/*.test.ts` runs 41 contract tests (guards incl. model selection, integer interval and MBTI Likert/percent validation, scoring math, domain formatting, LLM routing/fallback/sanitization/model resolution, i18n content regressions, conversation-start rate gate, MBTI question-bank integrity, 16-type catalog, custom percent builder and four-dimension scoring) without touching the production database.
+- `node --test tests/*.test.ts` runs 46 contract tests (guards incl. model selection, integer interval and MBTI Likert/percent validation, scoring math, domain formatting, LLM routing/fallback/sanitization/model resolution, i18n content regressions, conversation-start rate gate, MBTI question-bank integrity, 16-type catalog, custom percent builder, and the UTC+8 weekly boundary/deterministic answer generator) without touching the production database.
 - Strict typecheck with the bundled toolchain: `node "/d/Program Files/Floatboat/resources/workbench-toolchain/node_modules/typescript/bin/tsc" --noEmit -p tsconfig.json`.
 - Host `check_workbench_project` runs strict TypeScript and the full server/UI build.
 - Runtime verification uses `workbench_runtime open` followed by browser exercise of onboarding, city ticks, building modals, matchmaking, marketplace checkout, the LLM engine card/self-test and privacy toggles.

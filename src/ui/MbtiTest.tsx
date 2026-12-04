@@ -5,13 +5,13 @@
 // the same settings-backed result shape, so the result view never branches.
 
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, LoaderCircle, RefreshCw, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarClock, LoaderCircle, RefreshCw, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
 import {
   MBTI_DIMENSIONS, MBTI_POLE_LABELS, MBTI_QUESTIONS, MBTI_SCALE_VALUES, MBTI_TYPES,
   mbtiTypeFromPercents,
   type MbtiPole,
 } from '../contracts/mbti';
-import { api, type MbtiResponse, type MbtiResult } from './api';
+import { api, type MbtiHistoryEntry, type MbtiResponse, type MbtiResult, type WeeklyRunSummary } from './api';
 import { useI18n } from './i18n';
 
 type Phase = 'idle' | 'quiz' | 'submitting' | 'custom';
@@ -32,14 +32,21 @@ export function MbtiTest() {
   const [answers, setAnswers] = useState<Array<number | null>>([]);
   const [percents, setPercents] = useState<number[]>(NEUTRAL_PERCENTS);
   const [customSaving, setCustomSaving] = useState(false);
+  const [history, setHistory] = useState<MbtiHistoryEntry[]>([]);
+  const [weeklyRunning, setWeeklyRunning] = useState(false);
+  const [weeklyNotice, setWeeklyNotice] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     try {
       setFailed(false);
-      const response = await api.get<MbtiResponse>('/api/mbti');
+      const [response, historyResponse] = await Promise.all([
+        api.get<MbtiResponse>('/api/mbti'),
+        api.get<{ history: MbtiHistoryEntry[] }>('/api/mbti/history'),
+      ]);
       setData(response);
+      setHistory(historyResponse.history);
       setAnswers(Array.from({ length: response.questionCount }, () => null));
       if (response.result) setPercents(extractPercents(response.result));
     } catch {
@@ -80,6 +87,7 @@ export function MbtiTest() {
       setPercents(response.result ? extractPercents(response.result) : NEUTRAL_PERCENTS);
       setNotice('');
       setPhase('idle');
+      await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('mbti.submitFailed'));
       setPhase('quiz');
@@ -102,10 +110,25 @@ export function MbtiTest() {
       setData(response);
       setNotice(t('mbti.customSaved'));
       setPhase('idle');
+      await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('mbti.customFailed'));
     } finally {
       setCustomSaving(false);
+    }
+  }
+
+  async function runWeekly() {
+    setWeeklyRunning(true);
+    setWeeklyNotice('');
+    try {
+      const response = await api.post<{ summary: WeeklyRunSummary }>('/api/mbti/run-weekly');
+      setWeeklyNotice(response.summary.ran ? t('mbti.weeklyDone') : t('mbti.weeklySkipped'));
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t('mbti.weeklyFailed'));
+    } finally {
+      setWeeklyRunning(false);
     }
   }
 
@@ -226,6 +249,7 @@ export function MbtiTest() {
         <>
           {data?.result ? <MbtiResultView result={data.result} lang={lang} /> : <p className="muted small">{t('mbti.intro')}</p>}
           {notice && <p className="success-text small" role="status">{notice}</p>}
+          {weeklyNotice && <p className="success-text small" role="status">{weeklyNotice}</p>}
           <div className="button-row">
             <button type="button" className="primary-button compact" onClick={startQuiz}>
               <RefreshCw size={15} aria-hidden="true" /> {data?.result ? t('mbti.retake') : t('mbti.start')}
@@ -233,7 +257,12 @@ export function MbtiTest() {
             <button type="button" className="secondary-button compact" onClick={startCustom}>
               <SlidersHorizontal size={15} aria-hidden="true" /> {t('mbti.customizeTitle')}
             </button>
+            <button type="button" className="secondary-button compact" disabled={weeklyRunning} onClick={() => void runWeekly()}>
+              {weeklyRunning ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <CalendarClock size={15} aria-hidden="true" />}
+              {t('mbti.runWeekly')}
+            </button>
           </div>
+          <MbtiHistory history={history} lang={lang} />
         </>
       )}
     </section>
@@ -275,6 +304,34 @@ function MbtiResultView({ result, lang }: { result: MbtiResult; lang: 'en' | 'zh
             </li>
           );
         })}
+      </ul>
+    </div>
+  );
+}
+
+function MbtiHistory({ history, lang }: { history: MbtiHistoryEntry[]; lang: 'en' | 'zh' }) {
+  const { t } = useI18n();
+  if (history.length === 0) {
+    return (
+      <div className="mbti-history">
+        <h4 className="mbti-history-title">{t('mbti.historyTitle')}</h4>
+        <p className="muted small">{t('mbti.historyEmpty')}</p>
+      </div>
+    );
+  }
+  const sourceKey = (source: MbtiHistoryEntry['source']) => `mbti.source${source.charAt(0).toUpperCase()}${source.slice(1)}`;
+  const locale = lang === 'zh' ? 'zh-CN' : 'en-US';
+  return (
+    <div className="mbti-history">
+      <h4 className="mbti-history-title">{t('mbti.historyTitle')}</h4>
+      <ul className="mbti-history-list">
+        {history.map((entry) => (
+          <li key={entry.historyId} className="mbti-history-row">
+            <span className="mbti-history-type">{entry.typeCode}</span>
+            <span className="muted small">{t(sourceKey(entry.source))}</span>
+            <span className="muted small">{new Date(entry.createdAt).toLocaleString(locale)}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );

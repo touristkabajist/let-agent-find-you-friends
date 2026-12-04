@@ -145,4 +145,24 @@ export interface MbtiResponse {
   questionCount: number;
 }
 
+export interface MbtiHistoryEntry {
+  historyId: string;
+  agentId: string;
+  source: 'scheduled' | 'quiz' | 'custom';
+  typeCode: string;
+  result: MbtiResult;
+  scheduledFor: string | null;
+  createdAt: string;
+}
+
+export interface MbtiHistoryResponse {
+  history: MbtiHistoryEntry[];
+}
+
+export interface WeeklyRunSummary {
+  ran: boolean;
+  boundary: string;
+  agents: string[];
+}
+
 export type { CheckoutSession, ImportAnalysis };

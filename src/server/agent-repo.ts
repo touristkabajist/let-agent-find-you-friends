@@ -1,9 +1,10 @@
 // ABOUTME: Data access for users, digital twin agents, memories, feed and settings.
 
-import type { AgentView, FeedItemView, MemoryView, UserProfileView } from '../contracts/domain';
+import type { AgentView, FeedItemView, MemoryView, UserProfileView } from '../contracts/domain.ts';
+import type { MbtiResult, MbtiSource } from '../contracts/mbti.ts';
 import {
   booleanColumn, integer, parseJsonArray, parseJsonGeneric, parseJsonRecord, real, text, textOrNull, type Db, type Row,
-} from './util';
+} from './util.ts';
 
 export const LOCAL_USER_ID = 'u_local';
 
@@ -278,6 +279,69 @@ export function getSetting<T>(db: Db, key: string, fallback: T): T {
 export function setSetting(db: Db, key: string, value: unknown): void {
   db.prepare('INSERT INTO app_settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .run(key, JSON.stringify(value));
+}
+
+/** User-owned digital twins (seeded NPC residents have NULL user_id and are excluded). */
+export function listUserAgents(db: Db): AgentRow[] {
+  const rows = db.prepare('SELECT * FROM agents WHERE user_id IS NOT NULL ORDER BY created_at ASC').all() as Row[];
+  return rows.map(mapAgent);
+}
+
+export interface MbtiHistoryRow {
+  historyId: string;
+  agentId: string;
+  source: MbtiSource;
+  typeCode: string;
+  result: MbtiResult;
+  scheduledFor: string | null;
+  createdAt: string;
+}
+
+/** Append-only MBTI assessment record; history rows are never updated or deleted. */
+export function insertMbtiHistory(
+  db: Db,
+  entry: {
+    historyId: string;
+    agentId: string;
+    source: MbtiSource;
+    typeCode: string;
+    result: MbtiResult;
+    scheduledFor: string | null;
+    createdAt: string;
+  },
+): void {
+  db.prepare(
+    `INSERT INTO mbti_history(history_id, agent_id, source, type_code, result_json, scheduled_for, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    entry.historyId,
+    entry.agentId,
+    entry.source,
+    entry.typeCode,
+    JSON.stringify(entry.result),
+    entry.scheduledFor,
+    entry.createdAt,
+  );
+}
+
+export function listMbtiHistory(db: Db, agentId: string | null, limit = 50): MbtiHistoryRow[] {
+  const capped = Math.max(1, Math.min(200, Math.floor(limit)));
+  const rows = agentId
+    ? (db.prepare('SELECT * FROM mbti_history WHERE agent_id = ? ORDER BY created_at DESC, history_id DESC LIMIT ?').all(agentId, capped) as Row[])
+    : (db.prepare('SELECT * FROM mbti_history ORDER BY created_at DESC, history_id DESC LIMIT ?').all(capped) as Row[]);
+  return rows.map((row) => ({
+    historyId: text(row, 'history_id'),
+    agentId: text(row, 'agent_id'),
+    source: text(row, 'source') as MbtiSource,
+    typeCode: text(row, 'type_code'),
+    result: parseJsonGeneric<MbtiResult>(text(row, 'result_json'), {
+      type: text(row, 'type_code'),
+      dimensions: [],
+      completedAt: text(row, 'created_at'),
+    }),
+    scheduledFor: textOrNull(row, 'scheduled_for'),
+    createdAt: text(row, 'created_at'),
+  }));
 }
 
 export function countAgents(db: Db): number {

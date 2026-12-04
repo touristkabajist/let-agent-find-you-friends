@@ -4,9 +4,38 @@
 // function shared by the HTTP route and unit tests; the UI renders the bilingual
 // statement text and the dimension metadata below.
 
-/** Settings keys for the persisted answers and computed result. */
+/** Settings key for the persisted answers and computed result. */
 export const SETTING_MBTI_ANSWERS = 'mbti_answers';
 export const SETTING_MBTI_RESULT = 'mbti_result';
+/** ISO timestamp of the most recent Monday 00:00 (UTC+8) boundary already scheduled. */
+export const SETTING_MBTI_LAST_SCHEDULED_FOR = 'mbti_last_scheduled_for';
+
+/** How an MBTI result was produced. */
+export type MbtiSource = 'scheduled' | 'quiz' | 'custom';
+
+/** UTC+8 offset in milliseconds; the weekly boundary is Monday 00:00 in this timezone. */
+export const UTC8_OFFSET_MS = 8 * 60 * 60 * 1000;
+export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Most recent Monday 00:00 (UTC+8) boundary not later than `now`, returned as
+ * UTC epoch milliseconds. Pure and dependency-free so the weekly schedule is
+ * unit-testable without timers.
+ */
+export function weekBoundaryUtcMs(now: number): number {
+  const shifted = now + UTC8_OFFSET_MS;
+  const dayStart = Math.floor(shifted / 86_400_000) * 86_400_000;
+  // getUTCDay on the shifted wall-clock day: Sunday=0 ... Saturday=6; Monday offset is (day+6)%7.
+  const shiftedDay = new Date(dayStart).getUTCDay();
+  const daysSinceMonday = (shiftedDay + 6) % 7;
+  const boundaryShifted = dayStart - daysSinceMonday * 86_400_000;
+  return boundaryShifted - UTC8_OFFSET_MS;
+}
+
+/** The next Monday 00:00 (UTC+8) boundary strictly after the current one. */
+export function nextWeekBoundaryUtcMs(now: number): number {
+  return weekBoundaryUtcMs(now) + WEEK_MS;
+}
 
 export type MbtiDimension = 'EI' | 'SN' | 'TF' | 'JP';
 

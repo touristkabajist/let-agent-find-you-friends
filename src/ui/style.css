@@ -391,6 +391,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .mbti-live-type .mbti-type-code { font-size: 26px; }
 .mbti-slider-list { gap: 14px; }
 .mbti-slider-row input[type="range"] { width: 100%; accent-color: var(--green); cursor: pointer; }
+.mbti-history { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mbti-history-title { margin: 0 0 8px; font-size: 13.5px; }
+.mbti-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow-y: auto; }
+.mbti-history-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mbti-history-type { font-weight: 800; color: var(--green); min-width: 52px; letter-spacing: .04em; }
 .test-ok { background: var(--green-soft); color: var(--green); }
 .test-fail { background: var(--danger-soft); }
 
