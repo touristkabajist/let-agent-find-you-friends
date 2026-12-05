@@ -144,6 +144,10 @@ const en = {
     dataHint: 'Revoking clears derived memories and import metadata immediately.',
     dataOn: 'Data permission granted.',
     dataOff: 'Data permission revoked; derived data cleared.',
+    knowledgeMatchingLabel: 'Knowledge-based matching',
+    knowledgeMatchingHint: 'Include reading fingerprints, book discussions and Knowledge Library evidence in compatibility. Off keeps ranking conversation- and lifestyle-only.',
+    knowledgeMatchingOn: 'Knowledge-based matching enabled.',
+    knowledgeMatchingOff: 'Knowledge-based matching disabled; ranking uses conversation and lifestyle evidence only.',
     deleteImport: 'Delete imported data',
     importedOn: 'Imported {date}',
     noImport: 'No chat import stored',
@@ -233,11 +237,15 @@ const en = {
   },
   matches: {
     title: 'Compatibility discovered by your Virtual Me',
-    formula: 'Score = {d}% meaningful duration + {q}% conversation quality. High scores require mutual engagement — payments never influence ranking.',
+    formula: 'Five-dimension DKG engine: {r}% reading fingerprint + {k}% knowledge structure + {c}% cognitive style + {q}% conversation quality + {i}% shared interests. Authentic engagement only — payments never influence ranking.',
     weightsButton: 'Engine weights',
-    weightsTitle: 'Configurable compatibility weights',
-    durationWeight: 'Duration weight',
-    qualityWeight: 'Quality weight',
+    weightsTitle: 'Configurable five-dimension weights',
+    readingWeight: 'Reading fingerprint weight',
+    knowledgeStructureWeight: 'Knowledge structure weight',
+    cognitiveWeight: 'Cognitive style weight',
+    conversationWeight: 'Conversation quality weight',
+    sharedInterestsWeight: 'Shared interests weight',
+    weightsSumError: 'The five weights must add up to 100%.',
     applyWeights: 'Apply weights',
     weightsFailed: 'Could not save weights.',
     freeBanner: 'Free plan shows the top {n} matches with basic scores.',
@@ -264,6 +272,18 @@ const en = {
     mutualNo: 'Not yet',
     durationScore: 'Duration score',
     qualityScore: 'Quality score',
+    breakdownTitle: 'Dynamic Knowledge Graph breakdown',
+    componentReading: 'Reading fingerprint',
+    componentKnowledgeStructure: 'Knowledge structure',
+    componentCognitive: 'Cognitive & discussion patterns',
+    componentConversation: 'Conversation quality',
+    componentSharedInterests: 'Shared interests & lifestyle',
+    matchTypeLabel: 'Intellectual fit',
+    similarityScore: 'Similarity',
+    complementarityScore: 'Complementarity',
+    noEvidence: 'No evidence yet',
+    knowledgeOffNote: 'Knowledge-based matching is off. Ranking uses conversation and lifestyle evidence only.',
+    experimentalNote: 'Experimental compatibility indicators, not scientific predictions of romantic success.',
     sharedTitle: 'Shared interests & topics',
     noOverlap: 'No overlap recorded yet.',
     engagingTopics: 'Most engaging topics',
@@ -472,7 +492,7 @@ const en = {
     disciplineSaved: 'Taxonomy updated.',
     knowledgeTitle: 'Intellectual compatibility',
     knowledgeScore: 'Knowledge compatibility',
-    knowledgeIndependent: 'Separate indicator — books, collections and purchases never change the romantic compatibility score.',
+    knowledgeIndependent: 'Authentic engagement only — shelf ownership, purchases and payments never change the compatibility score; passive browsing carries no weight.',
     sharedDisciplines: 'Shared academic interests',
     complementary: 'Complementary knowledge',
     sharedBooks: 'Books both engaged with',
@@ -530,6 +550,7 @@ const en = {
     },
     eventStatus: { upcoming: 'Upcoming', ongoing: 'Ongoing', past: 'Past' },
     recommendationStatus: { suggested: 'Suggested', accepted: 'Accepted', declined: 'Declined' },
+    matchType: { similarity: 'Similarity', complementarity: 'Complementarity', balanced: 'Balanced' },
     perspective: {
       physics: 'Physics', philosophy: 'Philosophy', 'fine arts': 'Fine arts', design: 'Design',
       generalist: 'Generalist', nat_sci: 'Natural sciences', engineering: 'Engineering',
@@ -564,7 +585,7 @@ interface I18nValue {
   enumLabel: (
     section: 'memoryKind' | 'feedKind' | 'rarity' | 'category' | 'vipTier'
       | 'libraryDifficulty' | 'readingStatus' | 'verificationStatus' | 'bookEventType'
-      | 'eventStatus' | 'recommendationStatus' | 'perspective',
+      | 'eventStatus' | 'recommendationStatus' | 'perspective' | 'matchType',
     value: string,
   ) => string;
   // Knowledge Library bilingual content helpers (payloads carry both languages).
@@ -868,6 +889,20 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       if (match) return `最投入的话题：${splitList(match[1]).map((topic) => topicLabel(topic)).join('、')}`;
       match = raw.match(/^Favorite-books chats at the bookstore: (\d+) conversations? about books you love$/);
       if (match) return `书店“聊我喜欢的书”：${match[1]} 次关于心爱图书的对话`;
+      match = raw.match(/^Reading fingerprints overlap across (\d+) academic disciplin(?:e|es)$/);
+      if (match) return `阅读指纹在 ${match[1]} 个学术学科上重合`;
+      match = raw.match(/^Complementary knowledge backgrounds bridged by (\d+) shared concepts?$/);
+      if (match) return `互补的知识背景由 ${match[1]} 个共同概念桥接`;
+      match = raw.match(/^Book discussions show curiosity and openness across (\d+) cross-disciplinary exchanges?$/);
+      if (match) return `图书讨论在 ${match[1]} 场跨学科交流中展现求知欲与开放性`;
+      match = raw.match(/^Intellectual fit: (similarity|complementarity|balanced)$/);
+      if (match) {
+        const fitLabel = match[1] === 'similarity' ? '相似型' : match[1] === 'complementarity' ? '互补型' : '均衡型';
+        return `智性契合类型：${fitLabel}`;
+      }
+      if (raw.startsWith('Knowledge-based matching is switched off')) {
+        return '知识型匹配已关闭；排名仅使用对话与生活方式证据。';
+      }
       if (raw.startsWith('No conversations yet')) {
         return '暂无对话——随着你的孪生探索城市，匹配报告将逐渐充实';
       }

@@ -134,6 +134,16 @@ export function TwinPanel({ me, city, equippedName, onChanged }: TwinPanelProps)
                 enabled ? t('twin.dataOn') : t('twin.dataOff'),
               )}
             />
+            <ToggleRow
+              label={t('twin.knowledgeMatchingLabel')}
+              hint={t('twin.knowledgeMatchingHint')}
+              checked={user.knowledgeMatchingEnabled}
+              disabled={busy || !user.dataPermission}
+              onChange={(enabled) => run(
+                () => api.post('/api/me/knowledge-matching', { enabled }),
+                enabled ? t('twin.knowledgeMatchingOn') : t('twin.knowledgeMatchingOff'),
+              )}
+            />
           </div>
           <div className="privacy-actions">
             <button type="button" className="danger-button compact" disabled={busy || !user.importedAt}

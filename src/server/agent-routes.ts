@@ -6,8 +6,8 @@ import {
   guardAgentCreate, guardAgentPatch, guardImportAnalyze, isBoolean, isRecord,
 } from '../contracts/guards';
 import {
-  LOCAL_USER_ID, clearMemories, clearImportedData, getAgent, getUserAgent, insertAgent, listMemories,
-  markImportedAt, patchAgent, setAgentPaused, toAgentView, updateUserBooleans,
+  LOCAL_USER_ID, clearMemories, clearImportedData, getAgent, getSetting, getUserAgent, insertAgent,
+  listMemories, markImportedAt, patchAgent, setAgentPaused, setSetting, toAgentView, updateUserBooleans,
 } from './agent-repo';
 import { analyzeChatHistory } from './import-analysis';
 import { resolveVipStatus } from './payments';
@@ -27,6 +27,7 @@ export function registerAgentRoutes(app: WorkbenchServer, engine: SimulationEngi
       paused: user.paused,
       autonomousEnabled: user.autonomousEnabled,
       dataPermission: user.dataPermission,
+      knowledgeMatchingEnabled: getSetting<boolean>(database, 'knowledge_matching_enabled', true),
       importedAt: user.importedAt,
       importedDeleted: user.importedDeleted,
       createdAt: user.createdAt,
@@ -113,6 +114,13 @@ export function registerAgentRoutes(app: WorkbenchServer, engine: SimulationEngi
       clearImportedData(database);
     }
     return { dataPermission: body.enabled };
+  });
+
+  register(app, 'POST', '/api/me/knowledge-matching', ({ database, body }) => {
+    requireUser(database);
+    if (!isRecord(body) || !isBoolean(body.enabled)) throw badRequest('Body must be { "enabled": boolean }.');
+    setSetting(database, 'knowledge_matching_enabled', body.enabled);
+    return { knowledgeMatchingEnabled: body.enabled };
   });
 
   register(app, 'DELETE', '/api/me/imported-data', ({ database }) => {

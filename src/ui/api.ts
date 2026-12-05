@@ -2,9 +2,9 @@
 
 import { pageConnection } from './connection';
 import type {
-  AgentView, BusinessView, CheckoutSession, CityState, CompatibilityWeights, ConnectionRequestView,
-  ConversationView, EntitlementView, FeedItemView, ImportAnalysis, LocationMeta, MatchReport,
-  MemoryView, ProductView, RelationshipView, UserProfileView,
+  AgentView, BusinessView, CheckoutSession, CityState, ConnectionRequestView,
+  ConversationView, DynamicWeights, EntitlementView, FeedItemView, ImportAnalysis, LocationMeta,
+  MatchReport, MemoryView, ProductView, RelationshipView, UserProfileView,
 } from '../contracts/domain';
 import type {
   BookDiscussionView, BookRecommendationView, BookView, BookshelfEntryView, DisciplineView,
@@ -61,8 +61,9 @@ export interface FeedResponse {
 }
 
 export interface MatchesResponse {
-  weights: CompatibilityWeights;
+  weights: DynamicWeights;
   detailed: boolean;
+  knowledgeMatchingEnabled: boolean;
   reports: MatchReport[];
 }
 

@@ -155,12 +155,29 @@ export function guardCheckout(body: unknown): { productId: string } | null {
   return { productId: body.productId };
 }
 
-export function guardWeights(body: unknown): { durationWeight: number; qualityWeight: number } | null {
-  if (!isRecord(body) || !isNumber(body.durationWeight) || !isNumber(body.qualityWeight)) return null;
-  if (body.durationWeight < 0 || body.durationWeight > 1 || body.qualityWeight < 0 || body.qualityWeight > 1) return null;
-  const sum = body.durationWeight + body.qualityWeight;
+const DYNAMIC_WEIGHT_KEYS = [
+  'readingWeight', 'knowledgeStructureWeight', 'cognitiveWeight',
+  'conversationWeight', 'sharedInterestsWeight',
+] as const;
+
+/** Five-dimension DKG compatibility weights; each in [0,1] and together summing to 1. */
+export function guardDynamicWeights(body: unknown): import('./knowledge-graph').DynamicWeights | null {
+  if (!isRecord(body)) return null;
+  const weights: Record<string, number> = {};
+  for (const key of DYNAMIC_WEIGHT_KEYS) {
+    const value = body[key];
+    if (!isNumber(value) || value < 0 || value > 1) return null;
+    weights[key] = value;
+  }
+  const sum = DYNAMIC_WEIGHT_KEYS.reduce((total, key) => total + weights[key], 0);
   if (Math.abs(sum - 1) > 0.001) return null;
-  return { durationWeight: body.durationWeight, qualityWeight: body.qualityWeight };
+  return {
+    readingWeight: weights.readingWeight,
+    knowledgeStructureWeight: weights.knowledgeStructureWeight,
+    cognitiveWeight: weights.cognitiveWeight,
+    conversationWeight: weights.conversationWeight,
+    sharedInterestsWeight: weights.sharedInterestsWeight,
+  };
 }
 
 export function guardConnectionRequest(body: unknown): { targetAgentId: string; note: string } | null {

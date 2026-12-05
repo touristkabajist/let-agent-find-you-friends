@@ -62,8 +62,12 @@ function mapUser(row: Row): UserRow {
   };
 }
 
-export function toUserProfileView(row: UserRow, vipExpiresAt: string | null): UserProfileView {
-  return { ...row, vipExpiresAt: vipExpiresAt };
+export function toUserProfileView(
+  row: UserRow,
+  vipExpiresAt: string | null,
+  knowledgeMatchingEnabled: boolean,
+): UserProfileView {
+  return { ...row, vipExpiresAt: vipExpiresAt, knowledgeMatchingEnabled };
 }
 
 export function insertUser(db: Db, user: UserRow): void {

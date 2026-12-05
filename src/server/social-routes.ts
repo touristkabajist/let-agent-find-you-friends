@@ -2,10 +2,11 @@
 
 import type { WorkbenchServer } from '../../sdk/runtime.mjs';
 import type {
-  CompatibilityWeights, ConnectionRequestView, ConversationView, MessageView, RelationshipView,
+  ConnectionRequestView, ConversationView, DynamicWeights, MessageView, RelationshipView,
 } from '../contracts/domain';
-import { guardConnectionRequest, guardId, guardWeights, isBoolean, isRecord } from '../contracts/guards';
-import { getAgent, getSetting, listAgents, setSetting } from './agent-repo';
+import { DEFAULT_DYNAMIC_WEIGHTS } from '../contracts/knowledge-graph';
+import { guardConnectionRequest, guardDynamicWeights, guardId, isBoolean, isRecord } from '../contracts/guards';
+import { getAgent, getLocalUser, getSetting, listAgents, setSetting } from './agent-repo';
 import {
   createConnectionRequest, getConnectionRequest, getConversation, listConnectionRequests,
   listConversationsBetween, listMessages, listRelationshipsFor, resolveConnectionRequest,
@@ -17,19 +18,29 @@ import { resolveVipStatus } from './payments';
 import { createId, nowIso } from './util';
 import { badRequest, notFound, register, requireUser, requireUserAgent } from './route-helpers';
 
-const DEFAULT_WEIGHTS: CompatibilityWeights = { durationWeight: 0.4, qualityWeight: 0.6 };
+const SETTING_DYNAMIC_WEIGHTS = 'dynamic_compatibility_weights';
+const SETTING_KNOWLEDGE_MATCHING = 'knowledge_matching_enabled';
 
 export function registerSocialRoutes(app: WorkbenchServer): void {
   register(app, 'GET', '/api/matches', ({ database }) => {
     const user = requireUser(database);
     const twin = requireUserAgent(database);
-    const weights = getSetting<CompatibilityWeights>(database, 'compatibility_weights', DEFAULT_WEIGHTS);
+    const weights = getSetting<DynamicWeights>(database, SETTING_DYNAMIC_WEIGHTS, DEFAULT_DYNAMIC_WEIGHTS);
+    // Knowledge dimensions require both the per-user switch and the global data
+    // permission; revoking either one degrades the engine to conversation + lifestyle.
+    const knowledgeSwitch = getSetting<boolean>(database, SETTING_KNOWLEDGE_MATCHING, true);
+    const localUser = getLocalUser(database);
+    const knowledgeMatchingEnabled = knowledgeSwitch && (localUser?.dataPermission ?? true);
     const vip = resolveVipStatus(database, user);
     const all = listAgents(database);
-    const result = buildMatchReports(database, twin, all, weights, vip.tier !== 'free');
+    const result = buildMatchReports(database, twin, all, {
+      weights,
+      detailed: vip.tier !== 'free',
+      knowledgeMatchingEnabled,
+    });
     if (result.detailed) {
-      // Intellectual compatibility is an attached, separately scored dimension.
-      // The romantic compatibilityScore above is computed without any library data.
+      // Collection-level library evidence for the report modal; the integrated
+      // compatibilityScore above is computed by the DKG engine from authentic signals.
       for (const report of result.reports) {
         report.knowledge = buildKnowledgeBlock(database, twin.agentId, report.agentId);
       }
@@ -119,13 +130,13 @@ export function registerSocialRoutes(app: WorkbenchServer): void {
   });
 
   register(app, 'GET', '/api/settings/weights', ({ database }) => {
-    return { weights: getSetting<CompatibilityWeights>(database, 'compatibility_weights', DEFAULT_WEIGHTS) };
+    return { weights: getSetting<DynamicWeights>(database, SETTING_DYNAMIC_WEIGHTS, DEFAULT_DYNAMIC_WEIGHTS) };
   });
 
   register(app, 'PUT', '/api/settings/weights', ({ database, body }) => {
-    const weights = guardWeights(body);
-    if (!weights) throw badRequest('Weights must be numbers in [0,1] that sum to 1.');
-    setSetting(database, 'compatibility_weights', weights);
+    const weights = guardDynamicWeights(body);
+    if (!weights) throw badRequest('Weights must be five numbers in [0,1] that sum to 1.');
+    setSetting(database, SETTING_DYNAMIC_WEIGHTS, weights);
     return { weights };
   });
 }

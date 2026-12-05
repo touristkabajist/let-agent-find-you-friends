@@ -448,6 +448,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .report-facts { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .report-facts li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 7px; }
 .subscore-row { display: grid; grid-template-columns: 92px 1fr 34px; gap: 10px; align-items: center; font-size: 12.5px; margin-top: 10px; }
+.match-type-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 2px; }
+.match-type-row .status-tag { font-weight: 700; }
 .meter { height: 9px; border-radius: 999px; background: var(--cream-deep); overflow: hidden; }
 .meter div { height: 100%; background: var(--terracotta); border-radius: 999px; }
 .meter-quality div { background: var(--green); }

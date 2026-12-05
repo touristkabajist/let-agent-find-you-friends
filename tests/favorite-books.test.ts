@@ -240,8 +240,9 @@ test('discussion scores derive from conversation quality and the willingness thr
 
 test('shelving the same book for both chat participants creates shared knowledge evidence', () => {
   // Closed loop: the post-chat executor adds the discussed book to both residents'
-  // active shelves, so the separate intellectual-compatibility scorer surfaces it as a
-  // shared book without any change to the romantic compatibility formula.
+  // active shelves, so the library evidence scorer surfaces it as a shared book; the
+  // DKG engine consumes the same authentic signals while purchases and ownership stay
+  // out of every scorer input type.
   const plan = planFavoriteBooksChat(plannerInput());
   const snapshot = (agentId: string): AgentKnowledgeSnapshot => ({
     agentId,
@@ -256,5 +257,5 @@ test('shelving the same book for both chat participants creates shared knowledge
   });
   const block = scoreKnowledgeCompatibility(snapshot('agent_user'), snapshot('agent_npc'));
   assert.deepEqual(block.sharedBookIds, [plan.bookId]);
-  assert.equal(block.romanticScoreIndependent, true);
+  assert.equal(block.authenticEngagementOnly, true);
 });

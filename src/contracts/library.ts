@@ -1,6 +1,8 @@
 // ABOUTME: Cross-end Knowledge Library contract: taxonomy/book/bookshelf DTOs and the
 // pure knowledge-compatibility scoring function. No Node or Host SDK imports here.
-// The romantic compatibility engine never imports this module's score as an input.
+// The five-dimension DKG engine (knowledge-graph.ts) consumes authentic engagement
+// signals assembled from these records; purchases, entitlements and passive events
+// have no field in either scorer's input type.
 
 export const READING_STATUSES = ['to_read', 'reading', 'finished'] as const;
 export type ReadingStatus = (typeof READING_STATUSES)[number];
@@ -206,8 +208,12 @@ export interface KnowledgeMatchBlock {
   discussionDepth: number;
   opennessScore: number;
   breadthScore: number;
-  /** Always true: knowledge evidence never changes the romantic compatibility score. */
-  romanticScoreIndependent: true;
+  /**
+   * Always true: the block is built from authentic engagement only (active reading,
+   * discussions, curiosity/depth signals). Shelf ownership, purchases and VIP
+   * entitlements are not part of the input type and therefore can never affect it.
+   */
+  authenticEngagementOnly: true;
 }
 
 function clamp01(value: number): number {
@@ -219,11 +225,12 @@ function unique(values: string[]): string[] {
 }
 
 /**
- * Intellectual compatibility is a SEPARATE indicator from romantic matching.
- * It rewards both shared reading ground AND complementary knowledge breadth,
- * so agents with different academic backgrounds can still score well through
- * constructive cross-disciplinary engagement. Purchases and asset ownership
- * are not part of the input type and therefore can never influence the result.
+ * Library-level intellectual evidence block. It rewards both shared reading ground
+ * AND complementary knowledge breadth, so agents with different academic backgrounds
+ * can still score well through constructive cross-disciplinary engagement. Purchases,
+ * asset ownership and passive metadata events are not part of the input type and
+ * therefore can never influence the result. The five-dimension DKG engine consumes
+ * the same authentic signals when computing the integrated compatibility report.
  */
 export function scoreKnowledgeCompatibility(
   a: AgentKnowledgeSnapshot,
@@ -281,7 +288,7 @@ export function scoreKnowledgeCompatibility(
     discussionDepth: Math.round(discussionDepth * 100) / 100,
     opennessScore: Math.round(opennessScore * 100) / 100,
     breadthScore: Math.round(breadthScore * 100) / 100,
-    romanticScoreIndependent: true,
+    authenticEngagementOnly: true,
   };
 }
 

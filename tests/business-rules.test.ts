@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  guardAgentCreate, guardConnectionRequest, guardLlmModel, guardStartInterval, guardWeights,
+  guardAgentCreate, guardConnectionRequest, guardDynamicWeights, guardLlmModel, guardStartInterval,
 } from '../src/contracts/guards.ts';
+import { DEFAULT_DYNAMIC_WEIGHTS } from '../src/contracts/knowledge-graph.ts';
 import { scoreDialog, durationScore } from '../src/server/conversation-engine.ts';
 import { formatMinutes, relationshipLabel } from '../src/contracts/domain.ts';
 
@@ -35,11 +36,17 @@ test('agent creation guard accepts a complete profile and rejects broken input',
   assert.equal(fallback?.color, '#5b8c7a');
 });
 
-test('weight guard enforces the 0..1 range and sum-to-one rule', () => {
-  assert.deepEqual(guardWeights({ durationWeight: 0.4, qualityWeight: 0.6 }), { durationWeight: 0.4, qualityWeight: 0.6 });
-  assert.equal(guardWeights({ durationWeight: 0.8, qualityWeight: 0.6 }), null);
-  assert.equal(guardWeights({ durationWeight: -0.2, qualityWeight: 1.2 }), null);
-  assert.equal(guardWeights({ durationWeight: '0.4', qualityWeight: '0.6' }), null);
+test('dynamic weight guard enforces the 0..1 range and five-weight sum-to-one rule', () => {
+  assert.deepEqual(guardDynamicWeights(DEFAULT_DYNAMIC_WEIGHTS), DEFAULT_DYNAMIC_WEIGHTS);
+  const valid = {
+    readingWeight: 0.25, knowledgeStructureWeight: 0.2, cognitiveWeight: 0.2,
+    conversationWeight: 0.25, sharedInterestsWeight: 0.1,
+  };
+  assert.deepEqual(guardDynamicWeights(valid), valid);
+  assert.equal(guardDynamicWeights({ ...valid, conversationWeight: 0.35 }), null); // sums to 1.1
+  assert.equal(guardDynamicWeights({ ...valid, readingWeight: -0.1 }), null);
+  assert.equal(guardDynamicWeights({ ...valid, cognitiveWeight: '0.2' }), null);
+  assert.equal(guardDynamicWeights(null), null);
 });
 
 test('connection request guard requires a target agent id', () => {

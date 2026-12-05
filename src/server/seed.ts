@@ -2,6 +2,7 @@
 // history that every dashboard screen is alive on first launch.
 
 import type { LocationKey } from '../contracts/domain';
+import { DEFAULT_DYNAMIC_WEIGHTS } from '../contracts/knowledge-graph';
 import {
   countAgents, getLocalUser, insertAgent, insertUser,
   setSetting, addFeed, type AgentRow, type NewAgent,
@@ -215,7 +216,9 @@ export async function seedIfNeeded(db: Db, engine: SimulationEngine): Promise<vo
     insertBusiness(db, { ...business, createdAt: now });
   }
 
-  setSetting(db, 'compatibility_weights', { durationWeight: 0.4, qualityWeight: 0.6 });
+  // Five-dimension DKG compatibility weights; the setting stays editable at runtime.
+  setSetting(db, 'dynamic_compatibility_weights', DEFAULT_DYNAMIC_WEIGHTS);
+  setSetting(db, 'knowledge_matching_enabled', true);
 
   addFeed(db, {
     agentId: null,

@@ -1,12 +1,14 @@
-// ABOUTME: My Matches: compatibility ranking, evidence-based reports and human-only connection decisions.
+// ABOUTME: My Matches: five-dimension DKG compatibility ranking, evidence-based
+// reports and human-only connection decisions.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BookOpen, Crown, Heart, HeartHandshake, LoaderCircle, Lock, MessageCircle, Send, Settings2, Sparkles, X,
+  BookOpen, Crown, Heart, HeartHandshake, LoaderCircle, Lock, MessageCircle, Network, Send, Settings2, Sparkles, X,
 } from 'lucide-react';
 import {
-  type CompatibilityWeights, type ConnectionRequestView, type MatchReport,
+  type ConnectionRequestView, type DynamicWeights, type MatchReport,
 } from '../contracts/domain';
+import type { DynamicComponentScore } from '../contracts/knowledge-graph';
 import type { DisciplineView } from '../contracts/library';
 import {
   api, type ConnectionsResponse, type ConversationsResponse, type MatchesResponse, type TaxonomyResponse,
@@ -17,6 +19,16 @@ interface MatchesProps {
   isVip: boolean;
   onOpenVip: () => void;
 }
+
+const WEIGHT_FIELDS = [
+  { key: 'readingWeight', labelKey: 'matches.readingWeight' },
+  { key: 'knowledgeStructureWeight', labelKey: 'matches.knowledgeStructureWeight' },
+  { key: 'cognitiveWeight', labelKey: 'matches.cognitiveWeight' },
+  { key: 'conversationWeight', labelKey: 'matches.conversationWeight' },
+  { key: 'sharedInterestsWeight', labelKey: 'matches.sharedInterestsWeight' },
+] as const;
+
+type WeightKey = (typeof WEIGHT_FIELDS)[number]['key'];
 
 export function Matches({ isVip, onOpenVip }: MatchesProps) {
   const { t } = useI18n();
@@ -50,6 +62,7 @@ export function Matches({ isVip, onOpenVip }: MatchesProps) {
 
   const freeLimit = 3;
   const visible = isVip ? data.reports : data.reports.slice(0, freeLimit);
+  const weightPct = (key: WeightKey): number => Math.round(data.weights[key] * 100);
 
   return (
     <div className="matches-view">
@@ -58,8 +71,11 @@ export function Matches({ isVip, onOpenVip }: MatchesProps) {
           <h2>{t('matches.title')}</h2>
           <p className="muted">
             {t('matches.formula', {
-              d: Math.round(data.weights.durationWeight * 100),
-              q: Math.round(data.weights.qualityWeight * 100),
+              r: weightPct('readingWeight'),
+              k: weightPct('knowledgeStructureWeight'),
+              c: weightPct('cognitiveWeight'),
+              q: weightPct('conversationWeight'),
+              i: weightPct('sharedInterestsWeight'),
             })}
           </p>
         </div>
@@ -69,6 +85,15 @@ export function Matches({ isVip, onOpenVip }: MatchesProps) {
       </div>
 
       {weightsOpen && <WeightsEditor weights={data.weights} onSaved={() => { setWeightsOpen(false); void load(); }} />}
+
+      {!data.knowledgeMatchingEnabled && (
+        <div className="upsell-banner">
+          <Network size={20} aria-hidden="true" />
+          <div>
+            <strong>{t('matches.knowledgeOffNote')}</strong>
+          </div>
+        </div>
+      )}
 
       {!isVip && (
         <div className="upsell-banner">
@@ -111,6 +136,48 @@ function scoreTone(score: number): string {
   if (score >= 70) return 'score-high';
   if (score >= 45) return 'score-mid';
   return 'score-low';
+}
+
+function DynamicBreakdown({ report }: { report: MatchReport }) {
+  const { t, enumLabel } = useI18n();
+  const dynamic = report.dynamic;
+  if (!dynamic) return null;
+
+  const rows: Array<{ label: string; component: DynamicComponentScore }> = [
+    { label: t('matches.componentReading'), component: dynamic.components.reading },
+    { label: t('matches.componentKnowledgeStructure'), component: dynamic.components.knowledgeStructure },
+    { label: t('matches.componentCognitive'), component: dynamic.components.cognitive },
+    { label: t('matches.componentConversation'), component: dynamic.components.conversation },
+    { label: t('matches.componentSharedInterests'), component: dynamic.components.sharedInterests },
+  ];
+
+  return (
+    <section className="detail-section">
+      <h3><Network size={16} aria-hidden="true" /> {t('matches.breakdownTitle')}</h3>
+      {!dynamic.knowledgeDimensionsActive && (
+        <p className="muted small">{t('matches.knowledgeOffNote')}</p>
+      )}
+      <div className="match-type-row">
+        <span className="status-tag status-info">{t('matches.matchTypeLabel')}: {enumLabel('matchType', dynamic.matchType)}</span>
+        <span className="muted small">{t('matches.similarityScore')} <strong>{dynamic.similarityScore}</strong></span>
+        <span className="muted small">{t('matches.complementarityScore')} <strong>{dynamic.complementarityScore}</strong></span>
+      </div>
+      {rows.map(({ label, component }) => (
+        <div key={label} className="subscore-row" title={component.hasEvidence ? undefined : t('matches.noEvidence')}>
+          <span>{label}</span>
+          {component.hasEvidence ? (
+            <>
+              <div className="meter"><div style={{ width: `${component.score}%` }} /></div>
+              <strong>{component.score}</strong>
+            </>
+          ) : (
+            <em className="muted small">{t('matches.noEvidence')}</em>
+          )}
+        </div>
+      ))}
+      <p className="muted small">{t('matches.experimentalNote')}</p>
+    </section>
+  );
 }
 
 function KnowledgeSection({ report }: { report: MatchReport }) {
@@ -172,7 +239,7 @@ function KnowledgeSection({ report }: { report: MatchReport }) {
 }
 
 function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; rank: number; detailed: boolean; onOpen: () => void }) {
-  const { t, relationship, archetypeLabel, agentName, reasonText, interestLabel, duration } = useI18n();
+  const { t, relationship, archetypeLabel, agentName, reasonText, interestLabel, duration, enumLabel } = useI18n();
   return (
     <button type="button" className="card match-card" onClick={onOpen}>
       <div className="match-rank">#{rank}</div>
@@ -180,6 +247,9 @@ function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; ra
       <div className="match-main">
         <div className="title-row">
           <strong>{agentName(report.name)}</strong>
+          {detailed && report.dynamic && (
+            <span className="status-tag status-info">{enumLabel('matchType', report.dynamic.matchType)}</span>
+          )}
           {report.mutualInterest && (
             <span className="status-tag status-ok"><HeartHandshake size={13} aria-hidden="true" /> {t('matches.mutualInterest')}</span>
           )}
@@ -205,18 +275,29 @@ function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; ra
   );
 }
 
-function WeightsEditor({ weights, onSaved }: { weights: CompatibilityWeights; onSaved: () => void }) {
+function WeightsEditor({ weights, onSaved }: { weights: DynamicWeights; onSaved: () => void }) {
   const { t } = useI18n();
-  const [duration, setDuration] = useState(Math.round(weights.durationWeight * 100));
+  const [percent, setPercent] = useState<Record<WeightKey, number>>(() => {
+    const initial = {} as Record<WeightKey, number>;
+    for (const field of WEIGHT_FIELDS) initial[field.key] = Math.round(weights[field.key] * 100);
+    return initial;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const quality = 100 - duration;
+
+  const total = WEIGHT_FIELDS.reduce((sum, field) => sum + percent[field.key], 0);
 
   async function save() {
+    if (total === 0) {
+      setError(t('matches.weightsSumError'));
+      return;
+    }
     setSaving(true);
     setError('');
     try {
-      await api.put('/api/settings/weights', { durationWeight: duration / 100, qualityWeight: quality / 100 });
+      const payload = {} as DynamicWeights;
+      for (const field of WEIGHT_FIELDS) payload[field.key] = percent[field.key] / total;
+      await api.put('/api/settings/weights', payload);
       onSaved();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : t('matches.weightsFailed'));
@@ -228,18 +309,20 @@ function WeightsEditor({ weights, onSaved }: { weights: CompatibilityWeights; on
     <section className="card weights-card">
       <h3 className="card-title"><Settings2 size={16} aria-hidden="true" /> {t('matches.weightsTitle')}</h3>
       <div className="weights-controls">
-        <label>
-          {t('matches.durationWeight')} <strong>{duration}%</strong>
-          <input type="range" min="0" max="100" step="5" value={duration}
-            onChange={(event) => setDuration(Number(event.target.value))} />
-        </label>
-        <label>
-          {t('matches.qualityWeight')} <strong>{quality}%</strong>
-          <input type="range" readOnly value={quality} />
-        </label>
+        {WEIGHT_FIELDS.map((field) => (
+          <label key={field.key}>
+            {t(field.labelKey)} <strong>{percent[field.key]}%</strong>
+            <input
+              type="range" min="0" max="100" step="5"
+              value={percent[field.key]}
+              onChange={(event) => setPercent((current) => ({ ...current, [field.key]: Number(event.target.value) }))}
+            />
+          </label>
+        ))}
       </div>
+      <p className="muted small">{total}% — {total === 100 ? '✓' : t('matches.weightsSumError')}</p>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <button type="button" className="primary-button compact" disabled={saving} onClick={save}>
+      <button type="button" className="primary-button compact" disabled={saving || total === 0} onClick={save}>
         {saving ? <LoaderCircle size={15} className="spin" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
         {t('matches.applyWeights')}
       </button>
@@ -339,6 +422,8 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
               <button type="button" className="secondary-button compact" onClick={onOpenVip}>{t('matches.openVip')}</button>
             </div>
           )}
+
+          {detailed && <DynamicBreakdown report={report} />}
 
           <div className="report-grid">
             <section className="detail-section">

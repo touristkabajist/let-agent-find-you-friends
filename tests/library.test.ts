@@ -116,10 +116,10 @@ function snapshot(overrides: Partial<AgentKnowledgeSnapshot>): AgentKnowledgeSna
   };
 }
 
-test('knowledge compatibility is zero for empty shelves and stays a bounded separate indicator', () => {
+test('knowledge compatibility is zero for empty shelves and stays a bounded authentic-signal indicator', () => {
   const empty = scoreKnowledgeCompatibility(snapshot({}), snapshot({ agentId: 'b' }));
   assert.equal(empty.knowledgeScore, 0);
-  assert.equal(empty.romanticScoreIndependent, true);
+  assert.equal(empty.authenticEngagementOnly, true);
   for (let i = 0; i < 20; i += 1) {
     const result = scoreKnowledgeCompatibility(
       snapshot({ disciplineIds: ['nat_sci'], shelfBookIds: ['b1'], activeBookIds: ['b1'], avgCuriosity: 0.9, avgDepth: 0.8 }),

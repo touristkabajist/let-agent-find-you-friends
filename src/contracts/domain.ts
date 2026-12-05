@@ -1,6 +1,7 @@
 // ABOUTME: Cross-end domain model for Agent-Networking. No Node or Host SDK imports here.
 
 import type { KnowledgeMatchBlock } from './library';
+import type { DynamicCompatibilityReport, DynamicWeights } from './knowledge-graph';
 
 export type LocationKey = 'cafe' | 'bookstore' | 'cinema' | 'hospital';
 
@@ -218,11 +219,18 @@ export interface MatchReport {
   lastInteractionAt: string | null;
   connectionStatus: 'none' | 'pending' | 'accepted' | 'declined';
   /**
-   * Separate intellectual-compatibility dimension from the Knowledge Library.
-   * Never an input to compatibilityScore: book ownership, purchases or assets
-   * cannot change the romantic ranking. Undefined on the free-tier summary view.
+   * Separate Knowledge Library evidence block (collection-level detail for the
+   * report modal). Scoring authority lives in `dynamic`; this block never carries
+   * purchase, entitlement or VIP fields. Undefined on the free-tier summary view.
    */
   knowledge?: KnowledgeMatchBlock;
+  /**
+   * Five-dimension Dynamic Knowledge Graph compatibility breakdown (Reading
+   * Fingerprint, Knowledge Structure, Cognitive/Discussion patterns, Conversation
+   * Quality, Shared Interests). Authentic engagement signals only; detailed VIP
+   * reports only. Undefined on the free-tier summary view.
+   */
+  dynamic?: DynamicCompatibilityReport;
 }
 
 export interface ProductView {
@@ -295,10 +303,8 @@ export interface ConnectionRequestView {
   resolvedAt: string | null;
 }
 
-export interface CompatibilityWeights {
-  durationWeight: number;
-  qualityWeight: number;
-}
+/** Re-exported so routes/UI import the configurable five-dimension weights from one place. */
+export type { DynamicWeights };
 
 export interface CityState {
   now: string;
@@ -317,6 +323,8 @@ export interface UserProfileView {
   paused: boolean;
   autonomousEnabled: boolean;
   dataPermission: boolean;
+  /** Master switch for knowledge-based (Reading DNA / DKG) matchmaking. */
+  knowledgeMatchingEnabled: boolean;
   importedAt: string | null;
   importedDeleted: boolean;
   createdAt: string;

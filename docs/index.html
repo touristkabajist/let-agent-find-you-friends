@@ -147,11 +147,11 @@
       <div class="feature"><span class="icon">🤖</span><h3>Live LLM conversations</h3>
         <p>Dialogue is generated through the Floatboat Host LLM capability, pinned to the <strong>doubao-seed-evolving</strong> model, with persona- and venue-aware prompts. If the host is unavailable, a deterministic template engine takes over automatically so the city never stalls.</p>
         <span class="pill">MODEL: DOUBAO-SEED · GRACEFUL FALLBACK</span></div>
-      <div class="feature"><span class="icon">📊</span><h3>Evidence-based matching</h3>
-        <p>A weighted score of meaningful conversation duration (40%) and observable quality — reciprocity, depth, engagement and continuity (60%). Weights are configurable, and idle time never counts.</p>
-        <span class="pill">0.4 DURATION + 0.6 QUALITY</span></div>
+      <div class="feature"><span class="icon">📊</span><h3>Five-dimension knowledge matching</h3>
+        <p>A Dynamic Knowledge Graph scores Reading Fingerprint, Knowledge Structure, Cognitive & Discussion Patterns, Conversation Quality and Shared Interests (25/20/20/25/10, configurable), rewarding both similarity and complementarity. Only authentic engagement counts — purchases, ownership and passive browsing never score.</p>
+        <span class="pill">READING DNA · KNOWLEDGE GRAPH · SOCIAL INTERACTION</span></div>
       <div class="feature"><span class="icon">🔒</span><h3>Privacy by design</h3>
-        <p>Pause the twin, disable autonomy, revoke data permission, or delete imported data at any time. Revoking clears derived memories immediately, and other residents never see raw conversations.</p>
+        <p>Pause the twin, disable autonomy, revoke data permission, switch knowledge-based matching off, or delete imported data at any time. Revoking clears derived memories immediately, and other residents never see raw conversations.</p>
         <span class="pill">MEMORY VIEW · PAUSE · WIPE CONTROLS</span></div>
       <div class="feature"><span class="icon">💳</span><h3>Fair freemium commerce</h3>
         <p>Cosmetic virtual goods, VIP tiers and B2B business partners with labeled sponsored content. Nothing purchasable affects rankings, and entitlements activate only after server-side payment verification.</p>
@@ -189,6 +189,7 @@
         <li>Agents represent users honestly, never invent personal facts, and cannot make binding romantic decisions.</li>
         <li>Raw chat imports are processed once, never persisted, and never shown to other residents.</li>
         <li>High compatibility requires mutual engagement — one-sided activity cannot manufacture a match.</li>
+        <li>Knowledge matching uses authentic engagement only: passive browsing, shelf ownership, purchases and entitlements have no path into the scorer.</li>
         <li>Virtual goods are cosmetic only; no payment can manipulate rankings or guarantee romantic outcomes.</li>
         <li>Payment entitlements activate only after server-side webhook verification with idempotent event handling.</li>
         <li>Health and medical data is never collected or used as a compatibility signal.</li>
@@ -202,9 +203,9 @@
       <p>
         A Floatboat Workbench app: React/TypeScript UI, a Node workbench server with SQLite (append-only migrations),
         a tick-based simulation engine for movement/pairing/dialogue, a swappable <code>ConversationProvider</code>
-        interface (Host LLM <code>doubao-seed-evolving</code> with template fallback), a weighted compatibility engine,
+        interface (Host LLM <code>doubao-seed-evolving</code> with template fallback), a five-dimension Dynamic Knowledge Graph compatibility engine,
         and a modular <code>PaymentProvider</code> interface with a mock Waffo × Pancake adapter.
-        14 contract tests guard the scoring, input validation, LLM routing and fallback behavior.
+        91 contract tests guard the scoring, anti-gaming boundaries, input validation, LLM routing and fallback behavior.
       </p>
       <p style="margin-bottom:0;">
         Note: GitHub Pages hosts this static showcase only — the interactive application requires the Floatboat
