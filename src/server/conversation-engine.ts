@@ -97,11 +97,37 @@ export const FAVORITE_BOOKS_BANK: TopicBank = {
 };
 
 /**
- * Player-initiated talks are pinned to the favorite-books topic when the user's own
- * Virtual Me joins a bookstore conversation. NPC-only pairings keep random venue topics.
+ * Probability that a non-first player-involving bookstore conversation still opens on
+ * the favorite-books topic. First meetings in the bookstore are always 100% pinned.
  */
-export function pinnedConversationTopic(location: LocationKey, involvesUserAgent: boolean): string | null {
-  return location === 'bookstore' && involvesUserAgent ? FAVORITE_BOOKS_TOPIC : null;
+export const FAVORITE_BOOKS_RANDOM_TRIGGER_CHANCE = 0.5;
+
+export interface ConversationTopicInput {
+  location: LocationKey;
+  involvesUserAgent: boolean;
+  /** True when the two residents have no relationship row yet, i.e. their first meeting. */
+  firstMeeting: boolean;
+  rng: () => number;
+  venueTopics: readonly string[];
+}
+
+/**
+ * Player-initiated topic rule for bookstore talks:
+ * - a first meeting in the bookstore is 100% pinned to the favorite-books topic;
+ * - later player-involving bookstore talks trigger it randomly instead of pinning every chat;
+ * - NPC-only pairings and every other venue keep the regular venue-topic draw.
+ * The favorite-books topic only enters through this rule, so it can never fire for NPCs.
+ */
+export function chooseConversationTopic(input: ConversationTopicInput): string {
+  const { location, involvesUserAgent, firstMeeting, rng, venueTopics } = input;
+  if (location === 'bookstore' && involvesUserAgent) {
+    if (firstMeeting || rng() < FAVORITE_BOOKS_RANDOM_TRIGGER_CHANCE) {
+      return FAVORITE_BOOKS_TOPIC;
+    }
+  }
+  const regularTopics = venueTopics.filter((topic) => topic !== FAVORITE_BOOKS_TOPIC);
+  const pool = regularTopics.length > 0 ? regularTopics : venueTopics;
+  return pickOne(rng, pool);
 }
 
 const BANKS: Record<LocationKey, TopicBank[]> = {

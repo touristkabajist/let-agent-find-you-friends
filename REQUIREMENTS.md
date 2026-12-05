@@ -51,13 +51,15 @@ Deliver as a real usable prototype, not a landing page. Pre-seed realistic mock 
 ## 中文需求要点
 
 1. **场馆格言前缀**：暖阳咖啡馆简介以「人如其食。」开场，墨香书店简介以「人如其读。」开场，中文版与英文版同步更新。
-2. **玩家发起话题**：当玩家的数字孪生进入书店并参与对话时，对话话题锁定为玩家发起话题「聊我喜欢的书」（`favorite books`）；NPC 居民之间的对话仍按场馆话题随机选取。
+2. **玩家发起话题（两级规则）**：玩家的数字孪生在书店与居民**第一次相遇**时，首次对话话题 100% 锁定为「聊我喜欢的书」（`favorite books`）；其他书店对话按固定概率（`FAVORITE_BOOKS_RANDOM_TRIGGER_CHANCE = 0.5`，可调常量）随机触发该话题，未触发则走常规场馆话题。NPC 居民之间的对话永远不会触发玩家话题。
 3. **双生成路径贯通**：锁定话题同时进入确定性模板话题库与 Host LLM 提示词，mock 兜底与实时 LLM 生成都围绕该话题展开，不会偏题。
-4. **匹配算法证据化**：匹配报告把「聊我喜欢的书」书店对话计数作为显式推荐理由输出（中英文本地化）；浪漫兼容度加权公式（0.4 时长 + 0.6 质量）保持不变，书架、购买与权益数据仍不参与浪漫评分。
+4. **聊完回写书架与阅读轨迹**：「聊我喜欢的书」对话结束后，双方居民把讨论的图书加入私人书架（reading 状态），追加 added/started/discussed 阅读历史事件，并生成一条双视角读书会记录（`kl_book_discussions`，含求知/投入/深度评分与继续交流意愿）；已在架的图书不重复入架，`to_read` 状态自动升级为 `reading`。
+5. **匹配算法证据化**：匹配报告新增结构化字段 `favoriteBooksTalks`（与该候选的「聊我喜欢的书」对话计数）并输出本地化推荐理由；书架回写自动汇入独立的智性契合度指标（共同藏书、讨论深度）。浪漫兼容度加权公式（0.4 时长 + 0.6 质量）保持不变，书架、购买与权益数据仍不参与浪漫评分。
 
-## English scope (v0.3.0 implementation)
+## English scope (v0.4.0 implementation)
 
 1. **Venue mottos.** Sunny Side Café descriptions open with "You are what you eat." and Inkwell Bookstore descriptions open with "You are what you read.", with the Chinese mottos 人如其食。/人如其读。kept in sync.
-2. **Player-initiated topic.** When the player's own Virtual Me takes part in a bookstore conversation, its topic is pinned to the favorite-books topic; NPC-only pairings keep the existing random venue-topic selection.
+2. **Two-tier player topic rule.** A first meeting between the player's Virtual Me and a resident in the bookstore is 100% pinned to the favorite-books topic; later player-involving bookstore talks trigger it at a fixed random chance (tunable `FAVORITE_BOOKS_RANDOM_TRIGGER_CHANCE = 0.5`) and otherwise draw a regular venue topic. NPC-only pairings can never trigger the player topic.
 3. **Both generation paths honor the pin.** The pinned topic routes through the deterministic template bank and the Host LLM prompt, so offline fallback and live generation stay on-subject.
-4. **Matchmaking evidence.** Match reports surface favorite-books bookstore talks as an explicit, localized evidence reason. The weighted romantic compatibility formula is unchanged, and bookshelf, purchase and entitlement data remains excluded from romantic scoring.
+4. **Post-chat bookshelf & reading updates.** When a favorite-books conversation ends, both participants shelf the discussed book (reading state), append added/started/discussed reading-history events and gain a cross-perspective book discussion record with curiosity/engagement/depth scores and continue-willingness flags. Existing shelf entries are never duplicated and `to_read` entries upgrade to `reading`.
+5. **Matchmaking evidence.** Match reports carry a structured `favoriteBooksTalks` count plus a localized evidence reason, and the shelf updates flow into the separate intellectual-compatibility indicator (shared books, discussion depth). The weighted romantic compatibility formula is unchanged, and bookshelf, purchase and entitlement data remains excluded from romantic scoring.

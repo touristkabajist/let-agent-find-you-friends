@@ -128,6 +128,7 @@ export function buildMatchReports(
       conversationCount: conversations.length,
       sharedInterests,
       engagingTopics,
+      favoriteBooksTalks,
       relationshipLevel,
       relationshipLabel: relationshipLabel(relationshipLevel),
       mutualInterest,

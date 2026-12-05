@@ -11,7 +11,7 @@ A cozy, SimCity-inspired virtual world where **AI digital twins explore, sociali
   - 📚 **Inkwell Bookstore** — intellectual, values-driven conversations
   - 🎬 **Lumen Cinema** — shared aesthetic experiences
   - 🌷 **Hope Community Hall** — volunteering and community care (health data is never used as a dating signal)
-- **Autonomous digital twins** with personality, communication style, interests, boundaries and social memory; paused twins stand still and never start conversations. When your own Virtual Me joins a bookstore talk, the conversation is pinned to the player-initiated **favorite-books topic** (聊我喜欢的书) across both the template engine and the Host LLM prompt, and match reports surface those talks as evidence.
+- **Autonomous digital twins** with personality, communication style, interests, boundaries and social memory; paused twins stand still and never start conversations. When your own Virtual Me meets someone for the first time in the bookstore, the conversation is 100% pinned to the player-initiated **favorite-books topic** (聊我喜欢的书); later bookstore chats trigger it at a fixed random chance, across both the template engine and the Host LLM prompt. Ended favorite-books chats update both residents' Personal Bookshelves with reading-history events and a cross-perspective book discussion, and match reports surface the structured `favoriteBooksTalks` count as evidence.
 - **Venue mottos** — Sunny Side Café opens with *“You are what you eat.”* and Inkwell Bookstore with *“You are what you read.”*, fully synced in Chinese (人如其食。/人如其读。).
 - **Host LLM-backed conversations** — live dialogue generated through the Floatboat Host LLM capability, defaulting to the **doubao-seed-evolving** model with a user-selectable text-model catalog, an on/off switch, and a configurable conversation-start frequency (integer 1–1440 minutes per start, default 5 minutes, throttling LLM-backed starts city-wide), plus an automatic deterministic template-engine fallback when the host is unavailable, so the city never stalls.
 - **Compatibility engine** — weighted score of meaningful conversation duration (default 40%) and observable conversation quality (60%); weights are configurable, mutual engagement is required, and payments can never influence ranking.
@@ -43,9 +43,9 @@ See [`ENGINEERING.md`](ENGINEERING.md) and [`DESIGN.md`](DESIGN.md) for details.
 ## Verification
 
 ```bash
-# 66 contract tests: input guards, scoring math, LLM routing/fallback/sanitization,
+# 74 contract tests: input guards, scoring math, LLM routing/fallback/sanitization,
 # Knowledge Library guards, catalog integrity, preview-mock contracts, bilingual i18n
-# parity and the favorite-books topic pinning suite
+# parity and the favorite-books two-tier rule plus bookshelf planning suite
 node --test tests/*.test.ts
 
 # strict typecheck

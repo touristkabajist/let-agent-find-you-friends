@@ -204,6 +204,12 @@ export interface MatchReport {
   conversationCount: number;
   sharedInterests: string[];
   engagingTopics: string[];
+  /**
+   * Count of favorite-books bookstore conversations (聊我喜欢的书) with this candidate.
+   * Evidence only: it is never an input to compatibilityScore, which stays driven by
+   * meaningful duration and observable conversation quality.
+   */
+  favoriteBooksTalks: number;
   relationshipLevel: number;
   relationshipLabel: string;
   mutualInterest: boolean;

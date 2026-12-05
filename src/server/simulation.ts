@@ -1,7 +1,7 @@
 // ABOUTME: City simulation engine: movement scheduling, conversation pairing, relationship progression.
 // Movement and scheduling live here; language generation stays behind ConversationProvider.
 
-import { LOCATION_MAP, LOCATIONS, relationshipLabel, type AgentView, type LocationKey } from '../contracts/domain';
+import { LOCATION_MAP, LOCATIONS, FAVORITE_BOOKS_TOPIC, relationshipLabel, type AgentView, type LocationKey } from '../contracts/domain';
 import {
   addFeed, addMemory, listAgents, LOCAL_USER_ID, setAgentPosition, toAgentView,
   type AgentRow,
@@ -12,9 +12,10 @@ import {
   type ConversationRow,
 } from './social-repo';
 import {
-  durationScore, locationAffinity, mockConversationProvider, pinnedConversationTopic, scoreDialog,
+  chooseConversationTopic, durationScore, locationAffinity, mockConversationProvider, scoreDialog,
   type ConversationProvider, type DialogContext, type RecentMessage, type SpeakerProfile,
 } from './conversation-engine';
+import { recordFavoriteBooksChat } from './library-conversation-store';
 import { ConversationStartGate } from './conversation-gate';
 import { createId, createRng, isoDaysAgo, nowIso, pickOne, shuffle, type Db } from './util';
 import {
@@ -220,7 +221,10 @@ export class SimulationEngine {
       const dx = destinationX - state.x;
       const dy = destinationY - state.y;
       const distance = Math.hypot(dx, dy);
-      if (distance <= MOVE_SPEED * 0.4 || distance < 1.5) {
+      // Arrive whenever one step can cover the remaining distance. The old
+      // MOVE_SPEED * 0.4 arrival radius let a 24-unit step overshoot the target and
+      // bounce forever, so some twins never reached their venue.
+      if (distance <= MOVE_SPEED || distance < 1.5) {
         state.x = destinationX;
         state.y = destinationY;
         state.moving = false;
@@ -326,11 +330,18 @@ export class SimulationEngine {
 
   private async startConversation(a: AgentRow, b: AgentRow, locationKey: LocationKey, startedAt: string): Promise<void> {
     const conversationId = createId('conv');
-    // When the player's own Virtual Me enters a bookstore talk, pin the player-initiated
-    // favorite-books topic (聊我喜欢的书); NPC-only pairings keep a random venue topic.
+    // Player-initiated favorite-books rule: a first meeting in the bookstore is 100%
+    // pinned to 聊我喜欢的书; later player-involving bookstore talks trigger it randomly.
+    // NPC-only pairings and other venues keep the regular venue-topic draw.
     const involvesUserAgent = a.userId === LOCAL_USER_ID || b.userId === LOCAL_USER_ID;
-    const topic = pinnedConversationTopic(locationKey, involvesUserAgent)
-      ?? pickOne(this.rng, LOCATION_MAP[locationKey].topics);
+    const firstMeeting = !getRelationship(this.db, a.agentId, b.agentId);
+    const topic = chooseConversationTopic({
+      location: locationKey,
+      involvesUserAgent,
+      firstMeeting,
+      rng: this.rng,
+      venueTopics: LOCATION_MAP[locationKey].topics,
+    });
     insertConversation(this.db, { conversationId, agentA: a.agentId, agentB: b.agentId, locationKey, topic, startedAt });
     const runtime: ConversationRuntime = { used: new Set(), turn: 0 };
     this.runtimes.set(conversationId, runtime);
@@ -362,7 +373,7 @@ export class SimulationEngine {
       meta: { conversationId, locationKey, topic },
       createdAt: startedAt,
     });
-    if (!getRelationship(this.db, a.agentId, b.agentId)) {
+    if (firstMeeting) {
       addMemory(this.db, a.agentId, 'meeting', `First meeting with ${b.name} at ${locationName} (topic: ${topic})`, startedAt);
       addMemory(this.db, b.agentId, 'meeting', `First meeting with ${a.name} at ${locationName} (topic: ${topic})`, startedAt);
     }
@@ -476,6 +487,23 @@ export class SimulationEngine {
     if (stateB) {
       stateB.conversationId = null;
       stateB.cooldownUntilTick = this.tickCount + 2;
+    }
+    // Favorite-books chats update both residents' Personal Bookshelves, append reading
+    // history and create a cross-perspective book discussion. Library failures never
+    // break the simulation tick, mirroring the defensive bookstore tick hook.
+    if (conversation.topic === FAVORITE_BOOKS_TOPIC) {
+      try {
+        recordFavoriteBooksChat(this.db, {
+          participantIds: [a.agentId, b.agentId],
+          topic: conversation.topic,
+          startedAt: conversation.startedAt,
+          endedAt,
+          quality: quality.quality,
+          rng: this.rng,
+        });
+      } catch (error) {
+        process.stdout.write(`simulation-favorite-books-failed: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
     }
   }
 
