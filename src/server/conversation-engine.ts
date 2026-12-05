@@ -3,7 +3,7 @@
 // Simulation, scoring and routing layers never depend on the concrete provider.
 
 import type { CommunicationStyle, LocationKey } from '../contracts/domain.ts';
-import { LOCATION_MAP } from '../contracts/domain.ts';
+import { FAVORITE_BOOKS_TOPIC, LOCATION_MAP } from '../contracts/domain.ts';
 import { pickOne } from './util.ts';
 
 export interface SpeakerProfile {
@@ -28,6 +28,12 @@ export interface DialogContext {
   rng: () => number;
   turn: number;
   recentMessages: RecentMessage[];
+  /**
+   * The recorded conversation topic. Live simulation passes the stored topic so both
+   * the LLM prompt and the mock bank stay on-subject; seed/backfill paths omit it and
+   * keep the original interest-weighted selection.
+   */
+  topic?: string;
 }
 
 export interface ConversationProvider {
@@ -67,10 +73,35 @@ export function locationAffinity(agent: SpeakerProfile, location: LocationKey): 
   return score;
 }
 
-interface TopicBank {
+export interface TopicBank {
   topic: string;
   lines: string[];
   questions: string[];
+}
+
+/**
+ * Player-initiated bookstore topic bank. Exported for contract tests; the simulation
+ * pins this topic whenever the user's own Virtual Me takes part in a bookstore talk.
+ */
+export const FAVORITE_BOOKS_BANK: TopicBank = {
+  topic: FAVORITE_BOOKS_TOPIC,
+  lines: [
+    'There is always one shelf I make a beeline for before I look at anything else.',
+    'The books I re-read say more about me than the ones I only display on the shelf.',
+    'I love hearing which book someone would hand to a stranger to explain who they are.',
+  ],
+  questions: [
+    'Which book have you re-read the most, and what keeps pulling you back to it?',
+    'If you had to pick one favorite book to represent you, which would it be?',
+  ],
+};
+
+/**
+ * Player-initiated talks are pinned to the favorite-books topic when the user's own
+ * Virtual Me joins a bookstore conversation. NPC-only pairings keep random venue topics.
+ */
+export function pinnedConversationTopic(location: LocationKey, involvesUserAgent: boolean): string | null {
+  return location === 'bookstore' && involvesUserAgent ? FAVORITE_BOOKS_TOPIC : null;
 }
 
 const BANKS: Record<LocationKey, TopicBank[]> = {
@@ -123,6 +154,7 @@ const BANKS: Record<LocationKey, TopicBank[]> = {
     },
   ],
   bookstore: [
+    FAVORITE_BOOKS_BANK,
     {
       topic: 'literature',
       lines: [
@@ -344,6 +376,12 @@ function withFlavor(ctx: DialogContext, base: string): string {
 
 function chooseBank(ctx: DialogContext): TopicBank {
   const banks = BANKS[ctx.location];
+  // A pinned conversation topic (e.g. the player's favorite-books bookstore talk) wins
+  // over interest-weighted selection so mock dialogue stays on the recorded topic.
+  if (ctx.topic) {
+    const pinned = banks.find((bank) => bank.topic === ctx.topic);
+    if (pinned) return pinned;
+  }
   const weights = banks.map((bank) => {
     let weight = 1;
     for (const interest of ctx.sharedInterests) {

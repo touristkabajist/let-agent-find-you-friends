@@ -1,6 +1,15 @@
 // ABOUTME: Cross-end domain model for Agent-Networking. No Node or Host SDK imports here.
 
+import type { KnowledgeMatchBlock } from './library';
+
 export type LocationKey = 'cafe' | 'bookstore' | 'cinema' | 'hospital';
+
+/**
+ * Player-initiated bookstore topic. When the user's own Virtual Me takes part in a
+ * bookstore conversation, the simulation pins this topic instead of drawing randomly.
+ * Chinese display label lives in ui/i18n-content.data.ts (TOPIC_ZH): 聊我喜欢的书.
+ */
+export const FAVORITE_BOOKS_TOPIC = 'favorite books';
 
 export interface LocationMeta {
   key: LocationKey;
@@ -21,7 +30,7 @@ export const LOCATIONS: LocationMeta[] = [
     name: 'Sunny Side Café',
     tagline: 'Casual chats over warm coffee',
     description:
-      'A cozy coffee shop where residents meet new people, talk about daily life and hobbies, and invite each other for coffee.',
+      'You are what you eat. A cozy coffee shop where residents meet new people, talk about daily life and hobbies, and invite each other for coffee.',
     atmosphere: 'Warm, relaxed, friendly',
     color: '#e8b48a',
     accent: '#b56b43',
@@ -34,12 +43,12 @@ export const LOCATIONS: LocationMeta[] = [
     name: 'Inkwell Bookstore',
     tagline: 'Quiet corners for deep ideas',
     description:
-      'A quiet bookstore for intellectual conversations about literature, philosophy, science, art and culture.',
+      'You are what you read. A quiet bookstore for intellectual conversations about literature, philosophy, science, art and culture.',
     atmosphere: 'Calm, thoughtful, intimate',
     color: '#8fb7a5',
     accent: '#3f7260',
     anchor: { x: 72, y: 25 },
-    topics: ['literature', 'philosophy', 'science', 'art', 'culture', 'ideas'],
+    topics: ['literature', 'philosophy', 'science', 'art', 'culture', 'ideas', FAVORITE_BOOKS_TOPIC],
     purpose: 'Discover shared values and thinking styles',
   },
   {
@@ -202,6 +211,12 @@ export interface MatchReport {
   suggestedActivities: string[];
   lastInteractionAt: string | null;
   connectionStatus: 'none' | 'pending' | 'accepted' | 'declined';
+  /**
+   * Separate intellectual-compatibility dimension from the Knowledge Library.
+   * Never an input to compatibilityScore: book ownership, purchases or assets
+   * cannot change the romantic ranking. Undefined on the free-tier summary view.
+   */
+  knowledge?: KnowledgeMatchBlock;
 }
 
 export interface ProductView {

@@ -13,13 +13,16 @@
 | `server/agent-repo.ts` | Users, digital twins, memories, activity feed, settings |
 | `server/social-repo.ts` | Conversations, messages, relationships, connection requests |
 | `server/commerce-repo.ts` | Products, entitlements, payment orders/events, B2B businesses |
-| `server/conversation-engine.ts` | Swappable async `ConversationProvider` interface, mock template dialogue, location/interest-aware banks, anti-repetition, observable quality scoring |
+| `server/conversation-engine.ts` | Swappable async `ConversationProvider` interface, mock template dialogue, location/interest-aware banks, anti-repetition, observable quality scoring; `DialogContext.topic` pins a recorded conversation topic (including the player favorite-books bank) over interest-weighted bank selection |
 | `server/llm-provider.ts` | Host LLM provider (`host.llm.generateText` + `listModels`), persona-aware prompts, output sanitization, settings-aware resilient wrapper with mock fallback and status/self-test |
 | `server/llm-routes.ts` | `/api/llm/status`, mode toggle, model catalog/selection, start-rate and self-test endpoints |
 | `server/mbti-routes.ts` | MBTI quiz/customizer routes plus history read and the weekly run trigger; validated inputs scored by pure contract functions |
 | `server/mbti-scheduler.ts` | Weekly MBTI assessment every Monday 00:00 (UTC+8): deterministic per-agent/per-week Likert answers, idempotent settings marker, restart catch-up and append-only history writes |
-| `server/simulation.ts` | Tick loop: movement, venue scheduling, pairing, dialogue driving, relationship progression, seed history backfill |
-| `server/matching.ts` | Weighted compatibility (default 0.4 duration / 0.6 quality), mutual-interest gating, reasons and real-world activity suggestions |
+| `server/library-catalog.ts`, `library-repo.ts`, `library-seed.ts`, `library-tick.ts` | Bilingual taxonomy/book seed catalog (pure data, test-importable), Knowledge Library repositories, idempotent upgrade-safe seeding and the throttled bookstore browsing tick hook |
+| `server/library-routes.ts` | Library HTTP boundary: browsing/search, Personal Bookshelf writes, reading events, discussions, recommendations and the local admin console (all bodies guarded) |
+| `contracts/library.ts`, `server/knowledge-match.ts` | Pure intellectual-compatibility scorer plus its thin server wrapper; deliberately isolated from the romantic compatibility engine |
+| `server/simulation.ts` | Tick loop: movement, venue scheduling, pairing, dialogue driving, relationship progression, seed history backfill; pins the favorite-books topic when the player's own Virtual Me joins a bookstore conversation |
+| `server/matching.ts` | Weighted compatibility (default 0.4 duration / 0.6 quality), mutual-interest gating, reasons (including the favorite-books bookstore evidence reason) and real-world activity suggestions |
 | `server/payments.ts` | Modular `PaymentProvider` interface, mock Waffo × Pancake adapter, webhook signature verification, idempotent events, entitlement activation |
 | `server/import-analysis.ts` | Local heuristic chat-history profiling; raw text is never persisted |
 | `server/seed.ts` | Idempotent demo residents, catalog, businesses and backfilled social history |
@@ -27,9 +30,24 @@
 
 ## Persistence
 
-- Append-only migrations: `0001_initial.sql` (host scaffold), `0002_agent_networking.sql` (all business tables) and `0003_mbti_history.sql` (append-only `mbti_history`). Schema changes always arrive as new migration files.
+- Append-only migrations: `0001_initial.sql` (host scaffold), `0002_agent_networking.sql` (all business tables), `0003_mbti_history.sql` (append-only `mbti_history`) and `0004_knowledge_library.sql` (disciplines, subdisciplines, books, authors/publishers, many-to-many book taxonomy, personal bookshelves, reading history, reading events, book discussions and recommendations). Schema changes always arrive as new migration files.
+- Static assets: authorized demo covers live in `public/covers/` and are served from `/vendor/...` via the manifest `build.staticAssets` declaration; procedural CSS covers are the default and the admin cover-upload flow is intentionally not wired to arbitrary file input.
 - Meaningful conversation duration is accumulated per 30 simulation-second tick of active dialogue; idle time is never counted. Quality components (reciprocity, depth, engagement, continuity) are stored on each ended conversation and feed both relationships and matchmaking.
 - Payment orders carry a unique idempotency key; webhook events dedupe on `provider_event_id`; entitlements activate only from verified provider events, never from a frontend redirect.
+
+## Knowledge Library design decisions
+
+- **Bibliographic honesty.** Every seeded book is a real, widely documented publication. ISBNs are never seeded from memory: `kl_books.isbn` starts NULL and renders as “unavailable — pending verification” until an admin verifies the record through the admin endpoint. The same rule applies to optional dates/editions, and `isValidIsbn` rejects malformed identifiers at the guard layer.
+- **Idempotent, upgrade-safe seeding.** `seedKnowledgeLibraryIfNeeded` runs independently of the city seed and checks each entity (taxonomy, books, shelves, discussions, events, recommendations, knowledge products) before inserting, so existing cities receive the full library on the next startup without touching social history.
+- **Romantic score isolation.** `scoreKnowledgeCompatibility` is a pure function in `contracts/library.ts` on its own 0–100 scale. `matching.ts` never imports library data for `compatibilityScore`; the knowledge block is attached separately (detailed reports only) and its input type contains no purchase or entitlement fields, so ownership and payments can never influence romantic ranking.
+- **Metadata is not full-text reading.** Reading-history events (browsed/opened/added/started/finished/recommended/discussed) describe interactions with metadata and bookshelf state; nothing implies the agent read a full text it has no license to.
+- **Many-to-many taxonomy.** Books join disciplines and subdisciplines through `kl_book_taxonomy`, and the admin endpoints can extend both levels at runtime, matching the dynamic-taxonomy requirement.
+
+## Player-initiated bookstore topic design decisions
+
+- **Pinning rule.** `pinnedConversationTopic(location, involvesUserAgent)` (pure, in `conversation-engine.ts`) returns `FAVORITE_BOOKS_TOPIC` (`'favorite books'`, Chinese label 聊我喜欢的书 in `TOPIC_ZH`) only for bookstore conversations involving the user-owned twin (`agents.user_id = 'u_local'`); NPC-only pairings and every other venue keep the random venue-topic draw. The constant lives in `contracts/domain.ts` and is also appended to the bookstore `topics` array, so venue chips and the LLM venue-topic prompt advertise it without changing the existing topic order.
+- **Both generation paths stay on-subject.** `DialogContext.topic` is optional: live simulation passes the stored topic, seed/backfill paths omit it and keep deterministic legacy output. The mock engine resolves an exact-matching topic bank first (`FAVORITE_BOOKS_BANK`) before falling back to interest weighting; the Host LLM prompt adds an explicit `Conversation topic:` steering line when a topic is present.
+- **Matching evidence, not score manipulation.** `matching.ts` counts favorite-books conversations and adds a localized evidence reason (pattern-localized in `i18n.tsx` reasonText). The 0.4/0.6 weighted compatibility formula is untouched, and bookshelf, purchase or entitlement fields never enter romantic scoring.
 
 ## External side effects and mock boundaries
 
@@ -56,7 +74,7 @@
 
 ## Verification
 
-- `node --test tests/*.test.ts` runs 46 contract tests (guards incl. model selection, integer interval and MBTI Likert/percent validation, scoring math, domain formatting, LLM routing/fallback/sanitization/model resolution, i18n content regressions, conversation-start rate gate, MBTI question-bank integrity, 16-type catalog, custom percent builder, and the UTC+8 weekly boundary/deterministic answer generator) without touching the production database.
+- `node --test tests/*.test.ts` runs 66 contract tests (the original guard/scoring/i18n/LLM/MBTI suite plus Knowledge Library guards, the isolated intellectual-compatibility scorer, seed catalog integrity — including the no-fabricated-ISBN assertion and bilingual summary checks — workbench.preview mock contract validation, knowledge-product copy parity, Chinese dictionary coverage and the eight favorite-books pinning/bank/prompt/bilingual-copy tests in `tests/favorite-books.test.ts`) without touching the production database.
 - Strict typecheck with the bundled toolchain: `node "/d/Program Files/Floatboat/resources/workbench-toolchain/node_modules/typescript/bin/tsc" --noEmit -p tsconfig.json`.
 - Host `check_workbench_project` runs strict TypeScript and the full server/UI build.
 - Runtime verification uses `workbench_runtime open` followed by browser exercise of onboarding, city ticks, building modals, matchmaking, marketplace checkout, the LLM engine card/self-test and privacy toggles.

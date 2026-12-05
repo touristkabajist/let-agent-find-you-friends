@@ -121,6 +121,11 @@ export class LlmConversationProvider implements ConversationProvider {
       `Venue: ${venue.name} — ${venue.atmosphere}. Appropriate topics: ${venue.topics.join(', ')}.`,
       `Shared interests: ${ctx.sharedInterests.join(', ') || 'none yet'}`,
     ];
+    // The simulation pins a concrete conversation topic (e.g. the player's favorite-books
+    // bookstore talk); steer the model to stay on it instead of free-picking a venue topic.
+    if (ctx.topic) {
+      lines.push(`Conversation topic: ${ctx.topic}. Keep the exchange focused on this topic.`);
+    }
     if (ctx.recentMessages.length > 0) {
       lines.push('', 'Recent exchange (oldest first):');
       for (const message of ctx.recentMessages) {

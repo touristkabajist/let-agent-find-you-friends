@@ -2,7 +2,7 @@
 // quality comes from observable conversation features. Weights are configurable server-side.
 
 import type { CompatibilityWeights, MatchReport } from '../contracts/domain';
-import { formatMinutes, relationshipLabel } from '../contracts/domain';
+import { FAVORITE_BOOKS_TOPIC, formatMinutes, relationshipLabel } from '../contracts/domain';
 import type { AgentRow } from './agent-repo';
 import { getRelationship, latestConnectionStatus, listConversationsBetween } from './social-repo';
 import { durationScore } from './conversation-engine';
@@ -83,6 +83,11 @@ export function buildMatchReports(
       .sort((a, b) => b[1] - a[1])
       .slice(0, 4)
       .map(([topic]) => topic);
+    // Player-initiated bookstore talks (聊我喜欢的书) are surfaced as explicit
+    // matchmaking evidence. The weighted compatibility formula itself is unchanged:
+    // conversation evidence only, never bookshelf ownership or purchases.
+    const favoriteBooksTalks = conversations
+      .filter((conversation) => conversation.topic === FAVORITE_BOOKS_TOPIC).length;
 
     const relationship = getRelationship(db, userAgent.agentId, candidate.agentId);
     const relationshipLevel = relationship?.level ?? 0;
@@ -104,6 +109,9 @@ export function buildMatchReports(
     if (qualityScore > 0) reasons.push(`Conversation quality score ${Math.round(qualityScore * 100)}/100 across depth, reciprocity and continuity`);
     if (relationshipLevel > 0) reasons.push(`Relationship developed to “${relationshipLabel(relationshipLevel)}” through repeated contact`);
     if (engagingTopics.length > 0) reasons.push(`Most engaging topics: ${engagingTopics.join(', ')}`);
+    if (favoriteBooksTalks > 0) {
+      reasons.push(`Favorite-books chats at the bookstore: ${favoriteBooksTalks} conversation${favoriteBooksTalks === 1 ? '' : 's'} about books you love`);
+    }
     if (reasons.length === 0) reasons.push('No conversations yet — the matching report will fill in as your Virtual Me explores the city');
 
     reports.push({

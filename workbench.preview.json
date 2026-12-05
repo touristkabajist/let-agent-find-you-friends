@@ -217,11 +217,62 @@
       "status": 200,
       "body": {
         "locations": [
-          { "key": "cafe", "name": "Sunny Side Café", "tagline": "Casual chats over warm coffee", "description": "A cozy coffee shop for friendly first encounters.", "atmosphere": "Warm, relaxed, friendly", "color": "#e8b48a", "accent": "#b56b43", "anchor": { "x": 23, "y": 28 }, "topics": ["coffee", "hobbies", "daily life"], "purpose": "Friendly first encounters and casual conversation" },
-          { "key": "bookstore", "name": "Inkwell Bookstore", "tagline": "Quiet corners for deep ideas", "description": "A quiet bookstore for intellectual conversations.", "atmosphere": "Calm, thoughtful, intimate", "color": "#8fb7a5", "accent": "#3f7260", "anchor": { "x": 72, "y": 25 }, "topics": ["literature", "philosophy", "science"], "purpose": "Discover shared values and thinking styles" },
+          { "key": "cafe", "name": "Sunny Side Café", "tagline": "Casual chats over warm coffee", "description": "You are what you eat. A cozy coffee shop where residents meet new people, talk about daily life and hobbies, and invite each other for coffee.", "atmosphere": "Warm, relaxed, friendly", "color": "#e8b48a", "accent": "#b56b43", "anchor": { "x": 23, "y": 28 }, "topics": ["coffee", "hobbies", "daily life"], "purpose": "Friendly first encounters and casual conversation" },
+          { "key": "bookstore", "name": "Inkwell Bookstore", "tagline": "Quiet corners for deep ideas", "description": "You are what you read. A quiet bookstore for intellectual conversations about literature, philosophy, science, art and culture.", "atmosphere": "Calm, thoughtful, intimate", "color": "#8fb7a5", "accent": "#3f7260", "anchor": { "x": 72, "y": 25 }, "topics": ["literature", "philosophy", "science", "favorite books"], "purpose": "Discover shared values and thinking styles" },
           { "key": "cinema", "name": "Lumen Cinema", "tagline": "Shared stories on the big screen", "description": "A movie theater for shared aesthetic taste.", "atmosphere": "Playful, immersive, emotional", "color": "#9aa9d4", "accent": "#52649c", "anchor": { "x": 73, "y": 70 }, "topics": ["movies", "storytelling", "music"], "purpose": "Build bonds through shared activities and aesthetics" },
           { "key": "hospital", "name": "Hope Community Hall", "tagline": "Volunteering and community care", "description": "Public-service venue; health data is never a dating signal.", "atmosphere": "Compassionate, grounded, purposeful", "color": "#e3a7b2", "accent": "#a85266", "anchor": { "x": 25, "y": 71 }, "topics": ["volunteering", "community", "wellbeing habits"], "purpose": "Compassion-oriented interactions and community participation" }
         ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/library/taxonomy",
+      "status": 200,
+      "body": {
+        "taxonomy": [
+          {
+            "disciplineId": "disc_nat_sci", "key": "nat_sci", "nameEn": "Natural Sciences", "nameZh": "理学",
+            "icon": "🔬", "color": "#6f9b8a", "sortOrder": 0, "bookCount": 5,
+            "subdisciplines": [
+              { "subdisciplineId": "sub_mathematics", "disciplineId": "disc_nat_sci", "key": "mathematics", "nameEn": "Mathematics", "nameZh": "数学", "sortOrder": 0, "bookCount": 2 },
+              { "subdisciplineId": "sub_physics", "disciplineId": "disc_nat_sci", "key": "physics", "nameEn": "Physics", "nameZh": "物理学", "sortOrder": 1, "bookCount": 1 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/library/books",
+      "status": 200,
+      "body": {
+        "books": [
+          {
+            "bookId": "book_strang_linear_algebra", "title": "Introduction to Linear Algebra", "titleZh": "线性代数导论",
+            "edition": "5th edition", "language": "en", "publicationDate": "2016", "isbn": null,
+            "summary": "A clear, application-centered introduction to linear algebra covering vectors and matrices, subspaces, determinants, eigenvalues and singular value decomposition.",
+            "summaryZh": "系统介绍向量空间、矩阵、线性变换与特征值，建立现代线性代数的核心知识体系，并展示其在科学与工程中的应用。",
+            "description": null, "readingDifficulty": "intermediate", "coverColor": "#6f9b8a",
+            "coverImagePath": "/vendor/covers/strang-linear-algebra.png", "keywords": ["linear algebra", "matrices"],
+            "sourceReference": null, "verificationStatus": "pending", "featured": true,
+            "authors": ["Gilbert Strang"], "publishers": ["Wellesley-Cambridge Press"],
+            "taxonomy": [{ "disciplineId": "disc_nat_sci", "subdisciplineId": "sub_mathematics" }],
+            "createdAt": "2026-12-02T08:00:00.000Z", "updatedAt": "2026-12-02T08:00:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/agents/agent_preview/bookshelf",
+      "status": 200,
+      "body": {
+        "agent": { "agentId": "agent_preview", "name": "Alex’s Twin", "avatarEmoji": "🙂", "color": "#5b8c7a" },
+        "entries": [],
+        "profile": {
+          "agentId": "agent_preview", "totalBooks": 0, "toReadCount": 0, "readingCount": 0, "finishedCount": 0,
+          "breadth": 0, "depthScore": 0, "curiosityScore": 0, "disciplines": [], "topKeywords": []
+        }
       }
     }
   ]

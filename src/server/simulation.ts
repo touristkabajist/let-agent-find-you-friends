@@ -3,7 +3,7 @@
 
 import { LOCATION_MAP, LOCATIONS, relationshipLabel, type AgentView, type LocationKey } from '../contracts/domain';
 import {
-  addFeed, addMemory, listAgents, setAgentPosition, toAgentView,
+  addFeed, addMemory, listAgents, LOCAL_USER_ID, setAgentPosition, toAgentView,
   type AgentRow,
 } from './agent-repo';
 import {
@@ -12,7 +12,7 @@ import {
   type ConversationRow,
 } from './social-repo';
 import {
-  durationScore, locationAffinity, mockConversationProvider, scoreDialog,
+  durationScore, locationAffinity, mockConversationProvider, pinnedConversationTopic, scoreDialog,
   type ConversationProvider, type DialogContext, type RecentMessage, type SpeakerProfile,
 } from './conversation-engine';
 import { ConversationStartGate } from './conversation-gate';
@@ -83,6 +83,7 @@ export class SimulationEngine {
   private tickCount = 0;
   private tickRunning = false;
   private readonly startGate = new ConversationStartGate();
+  private libraryHook?: (visitors: AgentRow[]) => void;
 
   constructor(db: Db, provider: ConversationProvider) {
     this.db = db;
@@ -134,6 +135,11 @@ export class SimulationEngine {
     });
   }
 
+  /** Optional Knowledge Library hook: receives residents currently inside the bookstore. */
+  bindLibraryHook(hook: (visitors: AgentRow[]) => void): void {
+    this.libraryHook = hook;
+  }
+
   status(): SimulationStatus {
     return {
       tick: this.tickCount,
@@ -182,8 +188,24 @@ export class SimulationEngine {
       await this.pairConversations(rows);
       await this.advanceConversations(byId);
       this.persistPositions();
+      this.runLibraryHook(rows);
     } finally {
       this.tickRunning = false;
+    }
+  }
+
+  /** Feed bookstore visitors to the Knowledge Library hook; failures never break the tick. */
+  private runLibraryHook(rows: AgentRow[]): void {
+    if (!this.libraryHook) return;
+    try {
+      const visitors = rows.filter((row) => {
+        if (row.paused) return false;
+        const state = this.states.get(row.agentId);
+        return state && !state.moving && state.locationKey === 'bookstore';
+      });
+      if (visitors.length > 0) this.libraryHook(visitors);
+    } catch (error) {
+      process.stdout.write(`simulation-library-hook-failed: ${error instanceof Error ? error.message : String(error)}\n`);
     }
   }
 
@@ -287,6 +309,7 @@ export class SimulationEngine {
     runtime: ConversationRuntime,
     turn: number,
     recentMessages: RecentMessage[],
+    topic?: string,
   ): DialogContext {
     return {
       speaker: speaker(agent),
@@ -297,21 +320,26 @@ export class SimulationEngine {
       rng: this.rng,
       turn,
       recentMessages,
+      topic,
     };
   }
 
   private async startConversation(a: AgentRow, b: AgentRow, locationKey: LocationKey, startedAt: string): Promise<void> {
     const conversationId = createId('conv');
-    const topic = pickOne(this.rng, LOCATION_MAP[locationKey].topics);
+    // When the player's own Virtual Me enters a bookstore talk, pin the player-initiated
+    // favorite-books topic (聊我喜欢的书); NPC-only pairings keep a random venue topic.
+    const involvesUserAgent = a.userId === LOCAL_USER_ID || b.userId === LOCAL_USER_ID;
+    const topic = pinnedConversationTopic(locationKey, involvesUserAgent)
+      ?? pickOne(this.rng, LOCATION_MAP[locationKey].topics);
     insertConversation(this.db, { conversationId, agentA: a.agentId, agentB: b.agentId, locationKey, topic, startedAt });
     const runtime: ConversationRuntime = { used: new Set(), turn: 0 };
     this.runtimes.set(conversationId, runtime);
-    const opener = await this.provider.opener(this.dialogContext(a, b, locationKey, runtime, 0, []));
+    const opener = await this.provider.opener(this.dialogContext(a, b, locationKey, runtime, 0, [], topic));
     appendMessage(this.db, { messageId: createId('msg'), conversationId, senderId: a.agentId, kind: 'dialog', content: opener, createdAt: startedAt });
     runtime.turn = 1;
     const replyAt = new Date(new Date(startedAt).getTime() + SIM_SECONDS_PER_TICK * 1000).toISOString();
     const reply = await this.provider.reply(
-      this.dialogContext(b, a, locationKey, runtime, 1, [{ senderName: a.name, content: opener }]),
+      this.dialogContext(b, a, locationKey, runtime, 1, [{ senderName: a.name, content: opener }], topic),
       opener,
     );
     appendMessage(this.db, { messageId: createId('msg'), conversationId, senderId: b.agentId, kind: 'dialog', content: reply, createdAt: replyAt });
@@ -363,7 +391,7 @@ export class SimulationEngine {
       });
       const at = nowIso();
       const content = await this.provider.reply(
-        this.dialogContext(nextSpeaker, nextListener, conversation.locationKey as LocationKey, runtime, runtime.turn, recentMessages),
+        this.dialogContext(nextSpeaker, nextListener, conversation.locationKey as LocationKey, runtime, runtime.turn, recentMessages, conversation.topic),
         previousContent,
       );
       appendMessage(this.db, {
@@ -387,7 +415,7 @@ export class SimulationEngine {
       content: message.content,
     }));
     const closing = await this.provider.closing(
-      this.dialogContext(a, b, conversation.locationKey as LocationKey, closingRuntime, conversation.messageCount, recentMessages),
+      this.dialogContext(a, b, conversation.locationKey as LocationKey, closingRuntime, conversation.messageCount, recentMessages, conversation.topic),
     );
     appendMessage(this.db, {
       messageId: createId('msg'), conversationId: conversation.conversationId,

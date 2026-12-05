@@ -6,6 +6,10 @@ import type {
   ConversationView, EntitlementView, FeedItemView, ImportAnalysis, LocationMeta, MatchReport,
   MemoryView, ProductView, RelationshipView, UserProfileView,
 } from '../contracts/domain';
+import type {
+  BookDiscussionView, BookRecommendationView, BookView, BookshelfEntryView, DisciplineView,
+  KnowledgeProfileView, ReadingEventView, ReadingHistoryView,
+} from '../contracts/library';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -163,6 +167,40 @@ export interface WeeklyRunSummary {
   ran: boolean;
   boundary: string;
   agents: string[];
+}
+
+export interface TaxonomyResponse {
+  taxonomy: DisciplineView[];
+}
+
+export interface BooksResponse {
+  books: BookView[];
+}
+
+export interface BookDetailResponse {
+  book: BookView;
+}
+
+export interface BookshelfResponse {
+  agent: { agentId: string; name: string; avatarEmoji: string; color: string };
+  entries: BookshelfEntryView[];
+  profile: KnowledgeProfileView;
+}
+
+export interface ReadingHistoryResponse {
+  history: ReadingHistoryView[];
+}
+
+export interface ReadingEventsResponse {
+  events: ReadingEventView[];
+}
+
+export interface DiscussionsResponse {
+  discussions: BookDiscussionView[];
+}
+
+export interface RecommendationsResponse {
+  recommendations: BookRecommendationView[];
 }
 
 export type { CheckoutSession, ImportAnalysis };

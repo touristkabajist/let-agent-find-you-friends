@@ -12,6 +12,7 @@ import {
   toConversationView, toRelationshipView,
 } from './social-repo';
 import { buildMatchReports } from './matching';
+import { buildKnowledgeBlock } from './knowledge-match';
 import { resolveVipStatus } from './payments';
 import { createId, nowIso } from './util';
 import { badRequest, notFound, register, requireUser, requireUserAgent } from './route-helpers';
@@ -25,7 +26,15 @@ export function registerSocialRoutes(app: WorkbenchServer): void {
     const weights = getSetting<CompatibilityWeights>(database, 'compatibility_weights', DEFAULT_WEIGHTS);
     const vip = resolveVipStatus(database, user);
     const all = listAgents(database);
-    return buildMatchReports(database, twin, all, weights, vip.tier !== 'free');
+    const result = buildMatchReports(database, twin, all, weights, vip.tier !== 'free');
+    if (result.detailed) {
+      // Intellectual compatibility is an attached, separately scored dimension.
+      // The romantic compatibilityScore above is computed without any library data.
+      for (const report of result.reports) {
+        report.knowledge = buildKnowledgeBlock(database, twin.agentId, report.agentId);
+      }
+    }
+    return result;
   });
 
   register(app, 'GET', '/api/agents/:id/conversations', ({ database, params }) => {

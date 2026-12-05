@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Crown, Heart, HeartHandshake, LoaderCircle, Lock, MessageCircle, Send, Settings2, Sparkles, X,
+  BookOpen, Crown, Heart, HeartHandshake, LoaderCircle, Lock, MessageCircle, Send, Settings2, Sparkles, X,
 } from 'lucide-react';
 import {
   type CompatibilityWeights, type ConnectionRequestView, type MatchReport,
 } from '../contracts/domain';
+import type { DisciplineView } from '../contracts/library';
 import {
-  api, type ConnectionsResponse, type ConversationsResponse, type MatchesResponse,
+  api, type ConnectionsResponse, type ConversationsResponse, type MatchesResponse, type TaxonomyResponse,
 } from './api';
 import { useI18n } from './i18n';
 
@@ -110,6 +111,64 @@ function scoreTone(score: number): string {
   if (score >= 70) return 'score-high';
   if (score >= 45) return 'score-mid';
   return 'score-low';
+}
+
+function KnowledgeSection({ report }: { report: MatchReport }) {
+  const { t, disciplineName } = useI18n();
+  const [taxonomy, setTaxonomy] = useState<DisciplineView[]>([]);
+  const knowledge = report.knowledge;
+
+  useEffect(() => {
+    if (!knowledge) return;
+    api.get<TaxonomyResponse>('/api/library/taxonomy')
+      .then((response) => setTaxonomy(response.taxonomy))
+      .catch(() => setTaxonomy([]));
+  }, [knowledge]);
+
+  if (!knowledge) return null;
+  const nameFor = (id: string) => {
+    const match = taxonomy.find((item) => item.disciplineId === id);
+    return match ? disciplineName(match) : id;
+  };
+  const hasEvidence = knowledge.shelfSizeA + knowledge.shelfSizeB > 0 || knowledge.discussionCount > 0;
+
+  return (
+    <section className="detail-section knowledge-section">
+      <h3><BookOpen size={16} aria-hidden="true" /> {t('library.knowledgeTitle')}</h3>
+      {!hasEvidence ? (
+        <p className="muted small">{t('library.noKnowledge')}</p>
+      ) : (
+        <>
+          <div className={`report-score knowledge-score ${scoreTone(knowledge.knowledgeScore)}`}>
+            <span className="score-number">{knowledge.knowledgeScore}</span>
+            <span className="score-label">{t('library.knowledgeScore')}</span>
+          </div>
+          <p className="muted small">{t('library.knowledgeIndependent')}</p>
+          <ul className="report-facts">
+            <li>{t('library.sharedBooks')} <strong>{knowledge.sharedBookIds.length}</strong></li>
+            <li>{t('library.discussionDepth')} <strong>{Math.round(knowledge.discussionDepth * 100)}/100</strong></li>
+            <li>{t('library.openness')} <strong>{Math.round(knowledge.opennessScore * 100)}/100</strong></li>
+          </ul>
+          {knowledge.sharedDisciplineIds.length > 0 && (
+            <>
+              <h4 className="mini-title">{t('library.sharedDisciplines')}</h4>
+              <div className="chip-row">
+                {knowledge.sharedDisciplineIds.map((id) => <span key={id} className="chip chip-static">{nameFor(id)}</span>)}
+              </div>
+            </>
+          )}
+          {knowledge.complementaryDisciplineIds.length > 0 && (
+            <>
+              <h4 className="mini-title">{t('library.complementary')}</h4>
+              <div className="chip-row">
+                {knowledge.complementaryDisciplineIds.map((id) => <span key={id} className="chip">{nameFor(id)}</span>)}
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
 }
 
 function MatchCard({ report, rank, detailed, onOpen }: { report: MatchReport; rank: number; detailed: boolean; onOpen: () => void }) {
@@ -340,6 +399,8 @@ function ReportModal({ report, detailed, onClose, onChanged, onOpenVip }: {
               </ul>
             </section>
           )}
+
+          {detailed && report.knowledge && <KnowledgeSection report={report} />}
 
           <section className="detail-section">
             <h3><MessageCircle size={16} aria-hidden="true" /> {t('matches.historyTitle')}</h3>

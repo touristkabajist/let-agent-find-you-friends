@@ -11,6 +11,9 @@ import { registerMbtiRoutes } from './mbti-routes';
 import { MbtiWeeklyScheduler } from './mbti-scheduler';
 import { SimulationEngine } from './simulation';
 import { seedIfNeeded } from './seed';
+import { seedKnowledgeLibraryIfNeeded } from './library-seed';
+import { registerLibraryRoutes } from './library-routes';
+import { createBookstoreTickHook } from './library-tick';
 import { getSetting } from './agent-repo';
 import {
   DEFAULT_START_INTERVAL_MINUTES,
@@ -50,6 +53,9 @@ engine.bindStartInterval(() => getSetting<number>(
 // Weekly MBTI assessment: every Monday 00:00 (UTC+8), idempotent via a settings marker.
 const mbtiScheduler = new MbtiWeeklyScheduler(app.database);
 await seedIfNeeded(app.database, engine);
+// Knowledge Library seeding is independent of the city seed so existing databases
+// receive the taxonomy, book assets, bookshelves and knowledge products on upgrade.
+seedKnowledgeLibraryIfNeeded(app.database);
 
 registerAppRoute(app);
 registerAgentRoutes(app, engine);
@@ -58,6 +64,9 @@ registerSocialRoutes(app);
 registerCommerceRoutes(app);
 registerLlmRoutes(app, conversationProvider, app.host);
 registerMbtiRoutes(app, mbtiScheduler);
+registerLibraryRoutes(app);
+// Bookstore visits accumulate reading-history events through the simulation tick.
+engine.bindLibraryHook(createBookstoreTickHook(app.database));
 
 // Surface the active model and start-rate window for operational visibility.
 const llmEnabled = getSetting<boolean>(app.database, SETTING_LLM_ENABLED, true);

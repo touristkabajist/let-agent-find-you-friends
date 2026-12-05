@@ -3,6 +3,10 @@
 import { ARCHETYPES, COMMUNICATION_STYLES, LOCATIONS, RELATIONSHIP_PREFS, type LocationKey } from './domain.ts';
 import { MAX_START_INTERVAL_MINUTES, MIN_START_INTERVAL_MINUTES } from './llm.ts';
 import { MBTI_QUESTIONS, MBTI_SCALE_VALUES } from './mbti.ts';
+import {
+  isReadingDifficulty, isReadingStatus, READING_EVENT_STATUSES, RECOMMENDATION_STATUSES,
+  type ReadingDifficulty, type ReadingStatus,
+} from './library.ts';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -198,4 +202,189 @@ export function guardStartInterval(body: unknown): number | null {
   const minutes = body.minutes;
   if (minutes < MIN_START_INTERVAL_MINUTES || minutes > MAX_START_INTERVAL_MINUTES) return null;
   return minutes;
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge Library guards. HTTP/JSON stays untrusted: every admin/bookshelf
+// payload is validated before touching the database.
+// ---------------------------------------------------------------------------
+
+export interface BookUpsertInput {
+  title: string;
+  titleZh: string | null;
+  edition: string | null;
+  language: string;
+  publicationDate: string | null;
+  isbn: string | null;
+  summary: string;
+  summaryZh: string;
+  description: string | null;
+  readingDifficulty: ReadingDifficulty;
+  coverColor: string;
+  keywords: string[];
+  sourceReference: string | null;
+  authors: string[];
+  publishers: string[];
+  taxonomy: Array<{ disciplineId: string; subdisciplineId: string | null }>;
+}
+
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/** ISBN-10 (may end with X) or ISBN-13, hyphens allowed; anything else is rejected. */
+export function isValidIsbn(value: string): boolean {
+  const compact = value.replace(/-/g, '').toUpperCase();
+  if (compact.length === 10) return /^[0-9]{9}[0-9X]$/.test(compact);
+  if (compact.length === 13) return /^[0-9]{13}$/.test(compact);
+  return false;
+}
+
+function optionalBoundedString(value: unknown, maxLength: number): string | null {
+  if (value === null || value === undefined) return null;
+  if (!isString(value)) return null;
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed.slice(0, maxLength);
+}
+
+export function guardBookUpsert(body: unknown): BookUpsertInput | null {
+  if (!isRecord(body)) return null;
+  const title = clampText(body.title, 200).trim();
+  const summary = clampText(body.summary, 600).trim();
+  const summaryZh = clampText(body.summaryZh, 600).trim();
+  if (!title || !summary || !summaryZh) return null;
+  if (!isStringArray(body.authors) || body.authors.length === 0 || body.authors.length > 6) return null;
+  const authors = body.authors.map((item) => item.trim().slice(0, 120)).filter(Boolean);
+  if (authors.length === 0) return null;
+  const publishers = isStringArray(body.publishers)
+    ? body.publishers.map((item) => item.trim().slice(0, 120)).filter(Boolean).slice(0, 4)
+    : [];
+  const keywords = isStringArray(body.keywords)
+    ? body.keywords.map((item) => item.trim().slice(0, 40)).filter(Boolean).slice(0, 12)
+    : [];
+  if (!isReadingDifficulty(body.readingDifficulty)) return null;
+  const rawColor = isString(body.coverColor) ? body.coverColor : '';
+  const coverColor = HEX_COLOR.test(rawColor) ? rawColor : '#5b8c7a';
+  const rawIsbn = optionalBoundedString(body.isbn, 20);
+  if (rawIsbn !== null && !isValidIsbn(rawIsbn)) return null;
+  const publicationDate = optionalBoundedString(body.publicationDate, 20);
+  const language = clampText(body.language, 8).trim() || 'en';
+  if (!Array.isArray(body.taxonomy) || body.taxonomy.length === 0 || body.taxonomy.length > 6) return null;
+  const taxonomy: BookUpsertInput['taxonomy'] = [];
+  for (const entry of body.taxonomy) {
+    if (!isRecord(entry) || !isString(entry.disciplineId) || entry.disciplineId.length > 80) return null;
+    const sub = optionalBoundedString(entry.subdisciplineId, 80);
+    taxonomy.push({ disciplineId: entry.disciplineId, subdisciplineId: sub });
+  }
+  return {
+    title,
+    titleZh: optionalBoundedString(body.titleZh, 200),
+    edition: optionalBoundedString(body.edition, 60),
+    language: language.slice(0, 8),
+    publicationDate,
+    isbn: rawIsbn,
+    summary,
+    summaryZh,
+    description: optionalBoundedString(body.description, 1200),
+    readingDifficulty: body.readingDifficulty,
+    coverColor,
+    keywords,
+    sourceReference: optionalBoundedString(body.sourceReference, 300),
+    authors,
+    publishers,
+    taxonomy,
+  };
+}
+
+export function guardShelfAdd(body: unknown): { bookId: string; readingStatus: ReadingStatus } | null {
+  if (!isRecord(body) || !isString(body.bookId) || body.bookId.trim().length === 0 || body.bookId.length > 80) return null;
+  if (!isReadingStatus(body.readingStatus)) return null;
+  return { bookId: body.bookId, readingStatus: body.readingStatus };
+}
+
+export function guardShelfPatch(body: unknown): { readingStatus?: ReadingStatus; personalNote?: string | null } | null {
+  if (!isRecord(body)) return null;
+  const patch: { readingStatus?: ReadingStatus; personalNote?: string | null } = {};
+  if ('readingStatus' in body) {
+    if (!isReadingStatus(body.readingStatus)) return null;
+    patch.readingStatus = body.readingStatus;
+  }
+  if ('personalNote' in body) {
+    patch.personalNote = optionalBoundedString(body.personalNote, 280);
+  }
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
+export function guardReadingEventInput(body: unknown): {
+  titleEn: string; titleZh: string; descriptionEn: string; descriptionZh: string;
+  scheduledAt: string; bookId: string | null; status: (typeof READING_EVENT_STATUSES)[number];
+} | null {
+  if (!isRecord(body)) return null;
+  const titleEn = clampText(body.titleEn, 160).trim();
+  const titleZh = clampText(body.titleZh, 160).trim();
+  const descriptionEn = clampText(body.descriptionEn, 600).trim();
+  const descriptionZh = clampText(body.descriptionZh, 600).trim();
+  const scheduledAt = clampText(body.scheduledAt, 40).trim();
+  if (!titleEn || !titleZh || !descriptionEn || !descriptionZh || !scheduledAt) return null;
+  if (Number.isNaN(Date.parse(scheduledAt))) return null;
+  const status = isString(body.status) && (READING_EVENT_STATUSES as readonly string[]).includes(body.status)
+    ? body.status as (typeof READING_EVENT_STATUSES)[number]
+    : 'upcoming';
+  return {
+    titleEn, titleZh, descriptionEn, descriptionZh, scheduledAt,
+    bookId: optionalBoundedString(body.bookId, 80),
+    status,
+  };
+}
+
+export function guardDiscussionInput(body: unknown): {
+  bookId: string; topic: string; participantIds: string[]; readingEventId: string | null;
+} | null {
+  if (!isRecord(body) || !isString(body.bookId) || body.bookId.length > 80) return null;
+  const topic = clampText(body.topic, 200).trim();
+  if (!topic) return null;
+  if (!isStringArray(body.participantIds) || body.participantIds.length !== 2) return null;
+  const participantIds = body.participantIds.map((id) => id.trim()).filter((id) => id.length > 0 && id.length <= 80);
+  if (participantIds.length !== 2 || new Set(participantIds).size !== 2) return null;
+  return {
+    bookId: body.bookId,
+    topic,
+    participantIds,
+    readingEventId: optionalBoundedString(body.readingEventId, 80),
+  };
+}
+
+export function guardRecommendationInput(body: unknown): { toAgent: string; bookId: string; message: string } | null {
+  if (!isRecord(body) || !isString(body.toAgent) || body.toAgent.trim().length === 0 || body.toAgent.length > 80) return null;
+  if (!isString(body.bookId) || body.bookId.trim().length === 0 || body.bookId.length > 80) return null;
+  return { toAgent: body.toAgent, bookId: body.bookId, message: clampText(body.message, 280) };
+}
+
+export function guardDisciplineInput(body: unknown): {
+  kind: 'discipline' | 'subdiscipline'; parentId: string | null;
+  nameEn: string; nameZh: string; icon: string; color: string;
+} | null {
+  if (!isRecord(body) || !isString(body.kind)) return null;
+  if (body.kind !== 'discipline' && body.kind !== 'subdiscipline') return null;
+  const nameEn = clampText(body.nameEn, 80).trim();
+  const nameZh = clampText(body.nameZh, 80).trim();
+  if (!nameEn || !nameZh) return null;
+  const parentId = body.kind === 'subdiscipline' ? optionalBoundedString(body.parentId, 80) : null;
+  if (body.kind === 'subdiscipline' && !parentId) return null;
+  const rawColor = isString(body.color) ? body.color : '';
+  const icon = clampText(body.icon, 8) || '📚';
+  return { kind: body.kind, parentId, nameEn, nameZh, icon, color: HEX_COLOR.test(rawColor) ? rawColor : '#5b8c7a' };
+}
+
+export function guardRecommendationResolution(body: unknown): { status: 'accepted' | 'declined' } | null {
+  if (!isRecord(body) || !isString(body.status)) return null;
+  if (body.status !== 'accepted' && body.status !== 'declined') return null;
+  if (!(RECOMMENDATION_STATUSES as readonly string[]).includes(body.status)) return null;
+  return { status: body.status };
+}
+
+/** Bulk bibliographic import: a bounded JSON array validated row-by-row by the route. */
+export function guardBookImport(body: unknown): unknown[] | null {
+  if (!isRecord(body) || !Array.isArray(body.records) || body.records.length === 0 || body.records.length > 50) {
+    return null;
+  }
+  return body.records;
 }

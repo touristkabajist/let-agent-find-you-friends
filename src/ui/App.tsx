@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity as ActivityIcon, Bot, CircleAlert, Crown, Heart, Languages, Map as MapIcon, ShoppingBag,
+  Activity as ActivityIcon, Bot, CircleAlert, Crown, Heart, Languages, LibraryBig, Map as MapIcon, ShoppingBag,
 } from 'lucide-react';
 import type { CityState, ProductView } from '../contracts/domain';
 import { api, type MeResponse, type ProductsResponse } from './api';
@@ -13,8 +13,9 @@ import { TwinPanel } from './TwinPanel';
 import { Matches } from './Matches';
 import { Activity } from './Activity';
 import { Commerce } from './Commerce';
+import { Library } from './Library';
 
-type View = 'city' | 'twin' | 'matches' | 'activity' | 'commerce';
+type View = 'city' | 'twin' | 'matches' | 'library' | 'activity' | 'commerce';
 
 const POLL_MS = 2500;
 
@@ -162,6 +163,7 @@ export function App() {
           <NavButton icon={<MapIcon size={18} />} label={t('app.navCity')} active={view === 'city'} onClick={() => setView('city')} />
           <NavButton icon={<Bot size={18} />} label={t('app.navTwin')} active={view === 'twin'} onClick={() => setView('twin')} />
           <NavButton icon={<Heart size={18} />} label={t('app.navMatches')} active={view === 'matches'} onClick={() => setView('matches')} />
+          <NavButton icon={<LibraryBig size={18} />} label={t('app.navLibrary')} active={view === 'library'} onClick={() => setView('library')} />
           <NavButton icon={<ActivityIcon size={18} />} label={t('app.navActivity')} active={view === 'activity'} onClick={() => setView('activity')} />
           <NavButton icon={<ShoppingBag size={18} />} label={t('app.navCommerce')} active={view === 'commerce'} onClick={() => setView('commerce')} />
         </nav>
@@ -176,6 +178,7 @@ export function App() {
         {view === 'city' && <CityMap state={city} onTick={handleTick} ticking={ticking} />}
         {view === 'twin' && <TwinPanel me={me} city={city} equippedName={equippedName} onChanged={() => { void reloadMe(); void reloadProducts(); }} />}
         {view === 'matches' && <Matches isVip={isVip} onOpenVip={() => setView('commerce')} />}
+        {view === 'library' && <Library onOpenMarket={() => setView('commerce')} />}
         {view === 'activity' && <Activity />}
         {view === 'commerce' && <Commerce user={me.user} onChanged={() => { void reloadMe(); void reloadProducts(); }} />}
       </section>

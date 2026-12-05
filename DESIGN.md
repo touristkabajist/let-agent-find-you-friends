@@ -8,17 +8,18 @@
 
 ## Information architecture
 
-- Fixed left sidebar (collapses to a top bar under 980px): Social World (city map), My Digital Twin, My Matches, Social Activity, Market & VIP (segmented tabs: Marketplace / VIP / Business partners).
+- Fixed left sidebar (collapses to a top bar under 980px): Social World (city map), My Digital Twin, My Matches, Knowledge Library (segmented tabs: Browse / Personal Bookshelf / Reading Clubs / Library Admin), Social Activity, Market & VIP (segmented tabs: Marketplace / VIP / Business partners).
 - Onboarding is a full-screen three-step flow: import-vs-manual choice → chat analysis or blank form → editable profile review → confirmation.
-- Modals handle building detail, twin editing, match reports and checkout, keeping the user’s place in the underlying view.
+- Modals handle building detail, twin editing, match reports (including the separate intellectual-compatibility block), book detail with bookshelf actions and checkout, keeping the user’s place in the underlying view.
 - The Digital Twin panel includes a Conversation engine card showing whether live dialogue is served by the Host LLM or the offline template fallback, with an enable switch and a one-click generation self-test.
 
 ## Flows and states
 
 - **Onboarding**: import analysis returns interests/style/archetype/traits with privacy notices; every field remains editable; creation runs a welcome history backfill so matchmaking has immediate evidence.
-- **City**: avatars transition smoothly between server-provided coordinates; hover reveals name and current activity; paused twins are grayscale and static; building modals show residents and live conversation bubbles, auto-refreshing while open.
+- **City**: avatars transition smoothly between server-provided coordinates; hover reveals name and current activity; paused twins are grayscale and static; building modals show residents and live conversation bubbles, auto-refreshing while open. Venue descriptions open with a motto (“You are what you eat.” / “You are what you read.”, with synced Chinese 人如其食。/人如其读。), and the bookstore modal lists the player-initiated favorite-books topic chip (聊我喜欢的书); when the user’s own twin joins a bookstore conversation, that topic is pinned end-to-end (template bank and LLM prompt) and appears as evidence in the match report.
 - **Matches**: ranked cards with score color bands (green ≥70, amber ≥45, neutral below); free tier sees the top three with an explicit VIP upsell; the report modal presents evidence, sub-scores (VIP), reasons, activities, conversation history and the human-only connection request with demo accept/decline simulation.
-- **Commerce**: category chips filter the catalog; owned items equip/unequip onto the twin; checkout walks through the four-step verified payment flow; VIP plan cards and clearly sponsored partner cards sit in separate tabs.
+- **Commerce**: category chips filter the catalog; owned items equip/unequip onto the twin; checkout walks through the four-step verified payment flow; VIP plan cards and clearly sponsored partner cards sit in separate tabs. Knowledge-themed digital assets appear as ordinary cosmetic products.
+- **Knowledge Library**: browse filters narrow the book grid (discipline → subdiscipline → level/featured/search); the book modal adds titles to the Personal Bookshelf with one of three reading states while recording reading-history events; bookshelf reads are public per resident but writes stay owner-only; reading-club forms create discussions and recommendations with busy, success and inline-error states; the admin console exposes verify/feature toggles, a bilingual book editor, per-row JSON import results and dynamic taxonomy extension.
 - Every async surface includes loading, empty, failure-with-retry, disabled/busy and success states; destructive privacy actions require inline confirmation.
 
 ## Visual language
@@ -27,6 +28,7 @@
 - Venues own distinct pastel identities (café terracotta, bookstore green, cinema periwinkle, community hall rose) reused consistently on map, modals and chips.
 - Rounded avatar discs with colored identity rings; the user’s twin carries a pulsing ring and a “You” tag.
 - Typography uses the system rounded stack, 14px base, compact 11–12.5px metadata, tabular numeric scores.
+- Knowledge Library visuals: each of the eight disciplines owns a pastel identity color reused on taxonomy chips, procedural 2:3 book covers and knowledge-profile bars; records with an authorized bundled cover render the image with an image-error fallback to the procedural cover; verification state is always visible (green “Verified” vs muted “Pending verification”), and unavailable bibliographic fields render an explicit unavailable label instead of blank space or invented data.
 
 ## Accessibility and responsiveness
 
@@ -36,4 +38,4 @@
 
 ## Verification status
 
-- Visual acceptance is performed against the running workbench in the Host browser: onboarding flow, live map movement, building modal conversations, match report, checkout modal, VIP tabs and partner cards, including narrow-viewport and reduced-motion checks.
+- Visual acceptance is performed against the running workbench in the Host browser: onboarding flow, live map movement, building modal conversations, match report (with the intellectual-compatibility block), checkout modal, VIP tabs and partner cards, plus Knowledge Library bilingual taxonomy browsing, search/filters, book detail with unavailable-field handling, bookshelf status transitions, per-resident knowledge profiles, reading clubs and the admin verify/feature/import flows, including narrow-viewport and reduced-motion checks.

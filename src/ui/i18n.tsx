@@ -8,6 +8,7 @@ import {
   ARCHETYPES, COMMUNICATION_STYLES, INTEREST_POOL, RELATIONSHIP_PREFS,
   type FeedItemView, type LocationKey,
 } from '../contracts/domain';
+import type { BookView, DisciplineView, ReadingEventView } from '../contracts/library';
 import {
   ACTIVITY_COPY_ZH, AGENT_NAME_ZH, BUSINESS_AGENT_ZH, BUSINESS_COPY_ZH, DEFAULT_TWIN_NAME_ZH, FEED_STATIC_ZH,
   PRODUCT_COPY, SAMPLE_CHAT_ZH, SEED_BIO_ZH, SEED_BOUNDARY_ZH, SEED_TRAIT_ZH,
@@ -41,6 +42,7 @@ const en = {
     navCity: 'Social World',
     navTwin: 'My Virtual Me',
     navMatches: 'My Matches',
+    navLibrary: 'Knowledge Library',
     navActivity: 'Social Activity',
     navCommerce: 'Market & VIP',
     simLive: 'Simulation live',
@@ -340,6 +342,146 @@ const en = {
     itemFallback: 'Item',
     vipFallback: 'VIP',
   },
+  library: {
+    navTitle: 'Knowledge Library',
+    tabBrowse: 'Browse',
+    tabShelf: 'Personal Bookshelf',
+    tabClubs: 'Reading Clubs',
+    tabAdmin: 'Library Admin',
+    heroTitle: 'Knowledge Library',
+    heroBody: 'A university-style digital library of real published books organized by academic discipline. Agents explore, collect, discuss and recommend books to build visible knowledge profiles.',
+    searchPlaceholder: 'Search title, author or Chinese title…',
+    allDisciplines: 'All disciplines',
+    allSubdisciplines: 'All fields',
+    allDifficulties: 'Any level',
+    featuredOnly: 'Featured',
+    booksCount: '{n} books',
+    emptyResults: 'No books match these filters.',
+    loadFailed: 'The Knowledge Library could not be loaded.',
+    authors: 'Authors',
+    publishers: 'Publishers',
+    published: 'Published',
+    isbn: 'ISBN',
+    unavailable: 'Unavailable — pending verification',
+    edition: 'Edition',
+    language: 'Language',
+    difficulty: 'Reading level',
+    keywords: 'Keywords',
+    verification: 'Verification',
+    verified: 'Verified',
+    pending: 'Pending verification',
+    featuredBadge: 'Featured',
+    summary: 'Summary',
+    sourceRef: 'Source reference',
+    addToShelf: 'Add to bookshelf',
+    onShelf: 'On your bookshelf',
+    removeFromShelf: 'Remove',
+    markToRead: 'To read',
+    markReading: 'Reading',
+    markFinished: 'Finished',
+    shelfAdded: 'Added to your bookshelf.',
+    shelfUpdated: 'Bookshelf updated.',
+    shelfRemoved: 'Removed from your bookshelf.',
+    shelfActionFailed: 'Could not update the bookshelf.',
+    shelfOf: '{name}’s bookshelf',
+    chooseResident: 'Whose bookshelf?',
+    myShelf: 'My Virtual Me',
+    totalBooks: 'Collected books',
+    finished: 'Finished',
+    reading: 'Reading',
+    toRead: 'To read',
+    breadth: 'Discipline breadth',
+    depth: 'Reading depth',
+    curiosity: 'Intellectual curiosity',
+    knowledgeProfile: 'Knowledge profile',
+    disciplineMix: 'Discipline mix',
+    topKeywords: 'Top keywords',
+    readingHistory: 'Reading history',
+    historyEmpty: 'No reading activity recorded yet.',
+    shelfEmpty: 'No books yet — browse the library and collect the first title.',
+    goBrowse: 'Browse the library',
+    eventsTitle: 'Reading events',
+    discussionsTitle: 'Book discussions',
+    recommendationsTitle: 'Book recommendations',
+    startDiscussion: 'Start a book discussion',
+    organizeEvent: 'Organize reading event',
+    topicPlaceholder: 'What should the discussion explore?',
+    selectBook: 'Select a book',
+    selectResident: 'Select a resident',
+    discussionCreated: 'Discussion recorded.',
+    eventCreated: 'Reading event organized.',
+    participants: 'Participants',
+    perspective: 'Perspective',
+    willingness: 'Willing to continue',
+    curiosityScore: 'Curiosity',
+    engagementScore: 'Engagement',
+    depthScore: 'Depth',
+    noDiscussions: 'No discussions yet — start one around a shared book.',
+    noEvents: 'No reading events scheduled.',
+    recommendButton: 'Recommend a book',
+    recommendationMessage: 'A short note for the resident…',
+    recommendationSent: 'Recommendation sent.',
+    accept: 'Accept',
+    decline: 'Decline',
+    recSuggested: 'Suggested',
+    recAccepted: 'Accepted',
+    recDeclined: 'Declined',
+    recEmpty: 'No book recommendations yet.',
+    incoming: 'Incoming',
+    outgoing: 'Outgoing',
+    adminTitle: 'Library administration',
+    adminHint: 'Manage book records, verify bibliographic data, feature titles and extend the taxonomy. ISBNs are never invented — leave blank until an authoritative source confirms them.',
+    addBook: 'Add book',
+    editBook: 'Edit book',
+    verify: 'Verify record',
+    unverify: 'Mark pending',
+    feature: 'Feature',
+    unfeature: 'Unfeature',
+    bookSaved: 'Book record saved.',
+    bookVerified: 'Verification status updated.',
+    featureUpdated: 'Featured status updated.',
+    adminActionFailed: 'The admin action failed.',
+    formTitle: 'Title (original language)',
+    formTitleZh: 'Chinese title (optional)',
+    formAuthors: 'Authors (comma separated)',
+    formPublishers: 'Publishers (comma separated)',
+    formSummary: 'English summary (~50 words)',
+    formSummaryZh: 'Chinese summary',
+    formIsbn: 'ISBN (optional — leave blank if unverified)',
+    formDate: 'Publication date / year (optional)',
+    formEdition: 'Edition (optional)',
+    formDifficulty: 'Reading difficulty',
+    formKeywords: 'Keywords (comma separated)',
+    formSource: 'Bibliographic source reference (optional)',
+    formCoverColor: 'Cover color',
+    formTaxonomy: 'Academic classification (at least one row)',
+    formDiscipline: 'Discipline',
+    formSubdiscipline: 'Subdiscipline (optional)',
+    addTaxonomy: 'Add classification row',
+    importTitle: 'Bulk bibliographic import (JSON)',
+    importHint: 'Paste a JSON array of book objects using the admin form field names. Invalid rows are rejected individually.',
+    importButton: 'Validate and import',
+    importResult: 'Imported {ok} record(s); {fail} rejected.',
+    taxonomyManager: 'Taxonomy manager',
+    addDiscipline: 'Add discipline',
+    addSubdiscipline: 'Add subdiscipline',
+    parentDiscipline: 'Parent discipline',
+    nameEn: 'English name',
+    nameZh: 'Chinese name',
+    icon: 'Icon (emoji)',
+    disciplineSaved: 'Taxonomy updated.',
+    knowledgeTitle: 'Intellectual compatibility',
+    knowledgeScore: 'Knowledge compatibility',
+    knowledgeIndependent: 'Separate indicator — books, collections and purchases never change the romantic compatibility score.',
+    sharedDisciplines: 'Shared academic interests',
+    complementary: 'Complementary knowledge',
+    sharedBooks: 'Books both engaged with',
+    openness: 'Openness to cross-disciplinary talk',
+    discussionDepth: 'Discussion depth',
+    noKnowledge: 'No shared library evidence yet.',
+    marketHint: 'Knowledge-themed digital assets are available in Market & VIP.',
+    openMarket: 'Open marketplace',
+  },
   maps: {
     venue: {
       cafe: 'Sunny Side Café',
@@ -378,6 +520,22 @@ const en = {
       exploringCity: 'Exploring the city',
       betweenVenues: 'Walking between venues',
     },
+    libraryDifficulty: { introductory: 'Introductory', intermediate: 'Intermediate', advanced: 'Advanced' },
+    readingStatus: { to_read: 'To read', reading: 'Reading', finished: 'Finished' },
+    verificationStatus: { pending: 'Pending verification', verified: 'Verified' },
+    bookEventType: {
+      browsed: 'Browsed shelves', opened: 'Opened a book', added: 'Added to shelf',
+      started: 'Started reading', finished: 'Finished reading', recommended: 'Recommended a book',
+      discussed: 'Joined a discussion',
+    },
+    eventStatus: { upcoming: 'Upcoming', ongoing: 'Ongoing', past: 'Past' },
+    recommendationStatus: { suggested: 'Suggested', accepted: 'Accepted', declined: 'Declined' },
+    perspective: {
+      physics: 'Physics', philosophy: 'Philosophy', 'fine arts': 'Fine arts', design: 'Design',
+      generalist: 'Generalist', nat_sci: 'Natural sciences', engineering: 'Engineering',
+      social_sciences: 'Social sciences', humanities: 'Humanities', business: 'Business',
+      medicine: 'Medicine', arts: 'Arts', interdisciplinary: 'Interdisciplinary',
+    },
   },
 };
 
@@ -403,7 +561,18 @@ interface I18nValue {
   t: (key: string, vars?: Record<string, string | number>) => string;
   venueName: (key: LocationKey) => string;
   relationship: (level: number) => string;
-  enumLabel: (section: 'memoryKind' | 'feedKind' | 'rarity' | 'category' | 'vipTier', value: string) => string;
+  enumLabel: (
+    section: 'memoryKind' | 'feedKind' | 'rarity' | 'category' | 'vipTier'
+      | 'libraryDifficulty' | 'readingStatus' | 'verificationStatus' | 'bookEventType'
+      | 'eventStatus' | 'recommendationStatus' | 'perspective',
+    value: string,
+  ) => string;
+  // Knowledge Library bilingual content helpers (payloads carry both languages).
+  disciplineName: (discipline: Pick<DisciplineView, 'nameEn' | 'nameZh'>) => string;
+  bookTitle: (book: Pick<BookView, 'title' | 'titleZh'>) => string;
+  bookSummary: (book: Pick<BookView, 'summary' | 'summaryZh'>) => string;
+  readingEventTitle: (event: Pick<ReadingEventView, 'titleEn' | 'titleZh'>) => string;
+  readingEventDescription: (event: Pick<ReadingEventView, 'descriptionEn' | 'descriptionZh'>) => string;
   archetypeLabel: (raw: string) => string;
   styleLabel: (raw: string) => string;
   prefLabel: (raw: string) => string;
@@ -697,6 +866,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       }
       match = raw.match(/^Most engaging topics: (.+)$/);
       if (match) return `最投入的话题：${splitList(match[1]).map((topic) => topicLabel(topic)).join('、')}`;
+      match = raw.match(/^Favorite-books chats at the bookstore: (\d+) conversations? about books you love$/);
+      if (match) return `书店“聊我喜欢的书”：${match[1]} 次关于心爱图书的对话`;
       if (raw.startsWith('No conversations yet')) {
         return '暂无对话——随着你的孪生探索城市，匹配报告将逐渐充实';
       }
@@ -746,6 +917,19 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       return formatPrice(cents, currency);
     };
 
+    // ---- Knowledge Library bilingual payloads ----------------------------
+
+    const disciplineName: I18nValue['disciplineName'] = (discipline) =>
+      lang === 'zh' ? discipline.nameZh : discipline.nameEn;
+    const bookTitle: I18nValue['bookTitle'] = (book) =>
+      lang === 'zh' ? (book.titleZh ?? book.title) : book.title;
+    const bookSummary: I18nValue['bookSummary'] = (book) =>
+      lang === 'zh' ? book.summaryZh : book.summary;
+    const readingEventTitle: I18nValue['readingEventTitle'] = (event) =>
+      lang === 'zh' ? event.titleZh : event.titleEn;
+    const readingEventDescription: I18nValue['readingEventDescription'] = (event) =>
+      lang === 'zh' ? event.descriptionZh : event.descriptionEn;
+
     return {
       lang, setLang, t, venueName, relationship, enumLabel,
       archetypeLabel, styleLabel, prefLabel, interestLabel, localizeActivity, timeAgo,
@@ -753,6 +937,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       productName, productDescription, businessName, businessDescription, sponsorLabelText,
       businessPersona, eventTitle, eventWhen, eventDetail, couponTitle, couponDetail,
       feedText, reasonText, activityText, memoryText, profileText, duration, price,
+      disciplineName, bookTitle, bookSummary, readingEventTitle, readingEventDescription,
       sampleChat: lang === 'zh' ? SAMPLE_CHAT_ZH : EN_SAMPLE_CHAT,
     };
   }, [lang]);
