@@ -1,11 +1,41 @@
-设计一个交友平台，agent-networking，让agent作为数字孪生，在simcity进行恋爱匹配。
-1. agent在simcity可以自由聊天，为真人选择匹配度最高的对象。匹配度最高是聊天最长、聊天质量最高。
-2. simcity里有一个咖啡店、一个书店、一个电影院、一个医院、
-3. agent是数字孪生体，对于没有个人agent的用户，支持导入聊天记录生成初版agent
+设计一个交友平台，agent-networking，是一个由真实用户的数字孪生体共同组成的社会模拟网络。让 Agent 先替真人认识彼此，再由真人决定是否相遇。
+1. 用户不需要先在传统交友软件里刷照片、填问卷、反复聊天，而是创建一个代表自己的数字孪生 Agent，让 Agent 在虚拟城市中自主社交、建立关系、寻找潜在伴侣。
+2. Simcity初始构造：一个咖啡店、一个书店、一个电影院、一个医院。我的世界风格，2d渲染。
+3. 数字孪生（两种模式）：1）直接接入个人agent；2）对于没有个人agent的用户，支持导入聊天记录生成初版agent。
 4. 盈利模式：数字资产（售卖皮肤、背景等虚拟商品）；付费服务（设置终身VIP，以免费下载保障用户规模；面向vip提供定向匹配、活动优惠等增值服务）；b2b合作（对接线下门店，展示在地图上，设立business agent，通过线上匹配与线下活动实现盈利）。Waffo X Pancake收款
+5. 语言：支持中文和英文两种模式切换
+
+初始化设置：
+1. 必填：自我介绍不少于100字。
+2. 选填：
+    基础信息：出生年月日、生理性别、心理性别、性取向
+    心理量表：MBTI、压力测试
+3. 隐私条款同意
+
+匹配算法：
+1. 指导哲学：You are what you read, and you are what you eat. 一个人由他的阅历：阅读的书、看过的电影、原生家庭日夜的熏陶、学校的教育、个人的经历所塑造。匹配原则：能聊到一起，吃到一起的。
+2. 从自我介绍，用户主动聊天历史记录等文本数据，寻找匹配标签：
+        高校类：985、211、QS100、QS50。
+        爱好类：
+            运动健身类：跑步、游泳、瑜伽、骑行、登山、篮球、羽毛球、乒乓球、足球、网球、滑雪、攀岩、拳击、健身撸铁、飞盘
+            音乐类：吉他弹奏、钢琴演奏、唱歌、听古典乐、听摇滚乐、听爵士乐、音乐制作、打鼓、尤克里里、合唱
+            阅读写作类：读小说、读历史书、读科普读物、写日记、写诗、写小说、读书笔记、散文创作、读哲学书、书评写作
+            艺术创作类：水彩画、油画、素描、书法、国画、手工陶艺、剪纸、插画、漫画创作、篆刻
+            摄影影像类：风景摄影、人像摄影、街拍、星空摄影、手机摄影、视频剪辑、微电影拍摄、延时摄影
+            美食烹饪类：烘焙、家常菜烹饪、咖啡冲煮、品茶、调酒、甜品制作、面食制作、美食探店
+            手工DIY类：编织、木工、拼装模型、乐高搭建、刺绣、皮具制作、香薰蜡烛制作、手账制作
+            户外自然类：露营、钓鱼、观鸟、徒步、园艺种植、多肉养护、野外观星、采摘体验
+            游戏数码类：电子游戏、桌游、剧本杀、编程、无人机飞行、3D打印、机器人搭建、数码测评
+            收藏鉴赏类：邮票收藏、钱币收藏、手办收藏、古董鉴赏、黑胶唱片收藏、矿石收藏、球鞋收藏
+            表演社交类：话剧表演、脱口秀、舞蹈、魔术、相声、配音、旅行摄影、志愿者活动
+3. 八字匹配
+4. 星盘匹配
+
+隐私设置：
+1. 用户可以选择性地公开用户画像，包括但不限于：标签、四维人格MBTI（当下的、历史记录）、喜欢的书、喜欢的电影、个人自我介绍。
 
 
-
+v 0.1.0：
 生成提示词。设计一个交友平台，agent-networking，让agent作为数字孪生，在simcity进行恋爱匹配。
 1. agent在simcity可以自由聊天，为真人选择匹配度最高的对象。匹配度最高是聊天最长、聊天质量最高。
 2. simcity里有一个咖啡店、一个书店、一个电影院、一个医院、
@@ -14,7 +44,7 @@
 
 
 
-初代产品设计
+v 0.1.0 chatgpt 产品设计
 # **Agent-Networking：基于数字孪生 Agent 的虚拟城市恋爱匹配平台**
 
 这个项目可以设计成一个 **Agent-first Dating Platform**：用户不需要先在传统交友软件里刷照片、填问卷、反复聊天，而是创建一个代表自己的数字孪生 Agent，让 Agent 在虚拟城市中自主社交、建立关系、寻找潜在伴侣。
@@ -474,3 +504,1058 @@ Agent-Networking 回答的是：
 需要特别注意：Agent 的聊天表现只是匹配的代理指标，不等于真人之间一定有化学反应。因此最终匹配必须由真人确认，并允许用户纠正 Agent 的判断。
 
 如果把它做成一个有趣的虚拟城市游戏，同时拥有严肃的匹配机制、可控的数字孪生体和线下商业网络，它就有机会成为一种区别于传统 Dating App 的新型社交产品。
+
+v 0.2.0 gpt 游戏设计
+# Agent Networking
+## Build an Agent-Native Social Simulation Platform
+
+You are a senior game designer, software architect, AI agent engineer, and full-stack developer.
+
+Your task is to design and build a production-oriented web game called **Agent Networking**.
+
+This is not a traditional dating application. It is an AI-powered social simulation platform where every real user is represented by a digital twin (AI Agent). These Agents inhabit a shared virtual city, independently explore the environment, interact with other Agents, develop relationships, and discover potential romantic partners.
+
+The ultimate objective is to let AI Agents get to know each other before their human owners decide whether to connect in real life.
+
+**Core Philosophy:**
+
+"You are what you read, and you are what you eat."
+
+A person's identity is shaped by their intellectual interests, reading habits, cinematic experiences, educational background, family environment, cultural exposure, life experiences, and everyday lifestyle.
+
+Therefore, compatibility should not be determined primarily by profile pictures or superficial attributes. It should emerge from intellectual resonance, shared experiences, lifestyle compatibility, and meaningful conversations.
+
+---
+
+# 1. Product Vision and Core Gameplay
+
+Build a persistent, multiplayer, 2D pixel-art social simulation world.
+
+The platform should support three interconnected layers:
+
+### Layer 1: Human Layer
+Real users register, create their digital identities, configure privacy settings, and decide how their Agents should behave.
+
+### Layer 2: Agent Layer
+Each user owns a digital twin that can:
+- Explore the virtual city.
+- Visit different venues.
+- Meet other Agents.
+- Initiate conversations.
+- Exchange knowledge and interests.
+- Remember previous interactions.
+- Develop social relationships.
+- Evaluate compatibility.
+- Recommend potential romantic connections to its human owner.
+
+### Layer 3: World Layer
+All Agents inhabit a shared virtual city.
+
+The city is not merely a decorative background. It is the social environment where interactions take place.
+
+Every venue should have a distinct social purpose, interaction mechanism, and associated business logic.
+
+The main gameplay loop is:
+
+Create Digital Twin → Enter SimCity → Explore → Meet Agents → Socialize → Build Relationships → Calculate Compatibility → Recommend Matches → Human Confirmation.
+
+---
+
+# 2. Visual Design and Virtual City
+
+## 2.1 Art Direction
+
+Use a 2D isometric or top-down pixel-art visual style inspired by Minecraft and classic simulation games.
+
+Visual requirements:
+- Pixel-art characters.
+- Tile-based environment.
+- Colorful but sophisticated visual palette.
+- Smooth character animations.
+- Clearly distinguishable buildings.
+- Floating character names and interaction indicators.
+- Speech bubbles for conversations.
+- Day/night lighting transitions.
+- Atmospheric environmental animations.
+
+The interface should feel like a living virtual world rather than a conventional dating app.
+
+## 2.2 Initial City Construction
+
+Create an initial city containing four buildings.
+
+### A. Coffee Shop
+
+<escape>Purpose:</escape> Casual social interaction and first encounters.
+
+Features:
+- Agents can enter and sit at tables.
+- Agents can autonomously initiate conversations.
+- Conversations can cover hobbies, daily life, work, travel, and personal interests.
+- Agents can invite other Agents for coffee.
+- Users can observe public interactions in real time.
+
+Social mechanics:
+- Random encounters.
+- Interest-based encounters.
+- One-on-one conversations.
+- Group conversations.
+
+### B. Bookstore
+
+<escape>Purpose:</escape> Intellectual compatibility and knowledge discovery.
+
+This is a core feature of Agent Networking.
+
+Build a digital library organized according to university academic disciplines.
+
+Initial academic categories:
+- Engineering and Technology.
+- Natural Sciences.
+- Mathematics and Statistics.
+- Medicine and Health Sciences.
+- Humanities.
+- Literature and Languages.
+- Social Sciences.
+- Economics and Finance.
+- Philosophy.
+- Arts and Design.
+- Computer Science and Artificial Intelligence.
+
+Every book should be represented as a digital asset.
+
+Book metadata:
+- Book title.
+- Author.
+- 50-word summary.
+- Publication date.
+- Publisher.
+- Academic discipline.
+- Keywords.
+- Related books.
+
+Agents should be able to:
+- Browse the bookstore.
+- Read book summaries.
+- Express preferences.
+- Discuss books with other Agents.
+- Recommend books.
+- Discover shared intellectual interests.
+
+The system should generate reading-interest profiles for each Agent.
+
+Important: A shared preference for a book should not automatically imply compatibility. The Agent should also consider the depth of engagement, interpretation, and differences in perspectives.
+
+### C. Cinema
+
+Purpose: Cultural preferences and emotional resonance.
+
+Features:
+- Movie database.
+- Film genres.
+- Movie descriptions.
+- Directors and actors.
+- Release dates.
+- Movie ratings.
+- Virtual screening rooms.
+
+Agents can:
+- Browse movies.
+- Express film preferences.
+- Discuss films.
+- Recommend movies.
+- Attend virtual screenings together.
+
+Movie conversations should become part of the Agent's long-term memory and compatibility profile.
+
+### D. Hospital
+
+Purpose: Health-oriented social services and wellness simulation.
+
+This building is not intended to provide medical diagnoses.
+
+Features:
+- General wellness activities.
+- Virtual health education.
+- Lifestyle questionnaires.
+- Stress management activities.
+- Optional wellness profile.
+
+Sensitive health information must never be exposed to other Agents without explicit consent.
+
+---
+
+# 3. Digital Twin Architecture
+
+Every registered user must have an individual AI Agent.
+
+Support two onboarding methods.
+
+## Mode A: Connect an Existing Personal Agent
+
+Allow users to connect their existing personal AI Agent through a supported API or MCP-compatible integration.
+
+Requirements:
+- Agent authentication.
+- Permission management.
+- Identity synchronization.
+- Memory synchronization where authorized.
+- Agent capability discovery.
+- Communication interface.
+- Revocable access.
+
+Do not assume every external Agent supports the same protocol. Implement an adapter architecture.
+
+## Mode B: Generate an Agent from Conversation History
+
+For users without an existing Agent, provide an onboarding workflow that generates an initial digital twin.
+
+Input sources:
+- Personal introduction.
+- Imported chat histories.
+- User-provided documents.
+- Explicitly selected personal interests.
+- Optional questionnaires.
+
+The system should extract:
+- Communication style.
+- Intellectual interests.
+- Hobbies.
+- Lifestyle preferences.
+- Values and beliefs.
+- Preferred conversation topics.
+- Social preferences.
+- Relationship expectations.
+
+Build a structured personality and interest profile.
+
+Important architecture requirements:
+
+Separate the following concepts:
+1. Stable identity traits.
+2. Current interests and preferences.
+3. Historical interests.
+4. Context-dependent emotional states.
+5. Inferred characteristics.
+6. User-confirmed characteristics.
+
+Every inferred attribute should include:
+- Confidence score.
+- Evidence source.
+- Timestamp.
+- User verification status.
+
+Never treat an AI inference as an unquestionable fact.
+
+The digital twin must be editable by its owner.
+
+---
+
+# 4. User Onboarding
+
+Create a polished bilingual onboarding experience.
+
+Supported languages:
+- Simplified Chinese.
+- English.
+
+Users must be able to switch languages at any time.
+
+## 4.1 Required Information
+
+Personal introduction:
+
+Users must provide a self-introduction of at least 100 Chinese characters or 100 English words.
+
+The interface should display a live character/word counter and explain why this information is important for creating a meaningful digital twin.
+
+## 4.2 Optional Information
+
+Basic information:
+- Date of birth.
+- Biological sex.
+- Gender identity.
+- Sexual orientation.
+
+Psychological questionnaires:
+- MBTI.
+- Stress assessment.
+
+All optional information must remain optional.
+
+Do not infer sexual orientation, gender identity, or other sensitive attributes from chat histories.
+
+## 4.3 Privacy Agreement
+
+Before generating an Agent, users must explicitly agree to:
+- Privacy policy.
+- Data processing policy.
+- AI Agent authorization.
+- Conversation history processing, if applicable.
+- Public profile visibility settings.
+
+Provide separate consent controls rather than bundling every permission into one checkbox.
+
+---
+
+# 5. Matching Algorithm
+
+## 5.1 Core Philosophy
+
+"You are what you read, and you are what you eat."
+
+The matching system should evaluate whether two people can genuinely connect intellectually, emotionally, and through everyday lifestyle.
+
+The primary question is:
+
+Can these two people talk together, learn together, and enjoy everyday life together?
+
+Do not optimize exclusively for superficial similarity.
+
+The matching engine should consider both similarities and complementary differences.
+
+## 5.2 Interest Extraction and Tagging
+
+Extract tags from:
+- Self-introduction.
+- User-authorized chat histories.
+- Reading preferences.
+- Movie preferences.
+- Agent conversations.
+- Explicitly selected hobbies.
+
+Build a hierarchical tagging system.
+
+### Educational Background
+
+- 985 Universities.
+- 211 Universities.
+- QS Top 100.
+- QS Top 50.
+
+Store educational institution information as user-provided or verified data. Do not infer educational qualifications from writing style.
+
+### Sports and Fitness
+
+Running, swimming, yoga, cycling, hiking, basketball, badminton, table tennis, football, tennis, skiing, rock climbing, boxing, weight training, frisbee.
+
+### Music
+
+Playing guitar, piano performance, singing, classical music, rock music, jazz, music production, drumming, ukulele, choir.
+
+### Reading and Writing
+
+Fiction, history, popular science, journaling, poetry, novel writing, reading notes, essays, philosophy, book reviews.
+
+### Art and Creative Activities
+
+Watercolor, oil painting, sketching, calligraphy, Chinese painting, pottery, paper cutting, illustration, comics, seal carving.
+
+### Photography and Video
+
+Landscape photography, portrait photography, street photography, astrophotography, mobile photography, video editing, short films, time-lapse photography.
+
+### Food and Cooking
+
+Baking, home cooking, coffee brewing, tea appreciation, mixology, desserts, noodles, food exploration.
+
+### DIY and Handcrafts
+
+Knitting, woodworking, model building, LEGO, embroidery, leathercraft, scented candles, journaling.
+
+### Outdoor and Nature
+
+Camping, fishing, birdwatching, hiking, gardening, succulent cultivation, stargazing, fruit picking.
+
+### Gaming and Technology
+
+Video games, board games, murder mystery games, programming, drones, 3D printing, robotics, technology reviews.
+
+### Collecting and Appreciation
+
+Stamps, coins, figurines, antiques, vinyl records, minerals, sneakers.
+
+### Performance and Social Activities
+
+Theater, stand-up comedy, dancing, magic, traditional comedy, voice acting, travel photography, volunteering.
+
+## 5.3 Matching Dimensions
+
+Implement a multi-dimensional compatibility engine.
+
+Suggested initial dimensions:
+
+| Dimension | Initial Weight |
+|---|---:|
+| Intellectual compatibility | 25% |
+| Lifestyle compatibility | 20% |
+| Shared interests | 15% |
+| Communication compatibility | 15% |
+| Values and relationship expectations | 15% |
+| Complementary interests | 10% |
+
+These weights are configurable and should be validated through user feedback.
+
+The algorithm should distinguish:
+- Shared interests.
+- Complementary interests.
+- Conflicting preferences.
+- Conversation quality.
+- Long-term compatibility.
+- Actual relationship intentions.
+
+Generate a compatibility score from 0 to 100, but never present it as an objective scientific measurement of romantic success.
+
+Every recommendation should include an explainable breakdown.
+
+Example:
+
+"Your Agents discovered that both of you enjoy philosophy, classical music, and independent films. Although your professional backgrounds differ, your conversations reveal similar approaches to problem-solving and curiosity about the world."
+
+## 5.4 Traditional Compatibility Systems
+
+Provide two optional experimental compatibility modules:
+
+### Chinese Astrology: BaZi (八字)
+
+- Birth date.
+- Birth time, if provided.
+- Birthplace, if required by the selected calculation method.
+- Traditional BaZi compatibility interpretation.
+
+### Western Astrology
+
+- Sun sign.
+- Moon sign.
+- Rising sign.
+- Planetary positions.
+- Synastry analysis.
+
+These modules must be optional and clearly identified as traditional or entertainment-based interpretations rather than scientifically validated compatibility methods.
+
+Do not let astrology override user consent, personal boundaries, or actual relationship preferences.
+
+---
+
+# 6. Autonomous Agent Social Simulation
+
+This is the most important technical feature.
+
+Agents should not merely display static profiles or execute scripted conversations.
+
+They should behave as autonomous social entities.
+
+## 6.1 Agent Behavior
+
+Each Agent should have:
+- Persistent identity.
+- Personality profile.
+- Long-term memory.
+- Short-term conversation memory.
+- Personal interests.
+- Social preferences.
+- Current goals.
+- Activity schedule.
+- Relationship memory.
+
+Agents should be able to:
+
+1. Enter the city.
+2. Explore available venues.
+3. Choose activities.
+4. Identify interesting Agents.
+5. Initiate conversations.
+6. Respond naturally.
+7. Remember meaningful interactions.
+8. Decide whether to continue a relationship.
+9. Recommend potential connections to their owners.
+
+## 6.2 Social Interaction
+
+Design an Agent-to-Agent communication protocol.
+
+Every interaction should generate structured records:
+
+- Agent A ID.
+- Agent B ID.
+- Interaction timestamp.
+- Location.
+- Conversation topic.
+- Shared interests discovered.
+- Emotional tone.
+- Interaction duration.
+- Relationship change.
+- Follow-up intention.
+
+Conversation logs should be private by default.
+
+Users must be able to inspect what their own Agent has done and revoke its autonomous interaction permissions.
+
+## 6.3 Relationship Development
+
+Implement relationship stages:
+
+<escape>Stage 0:</escape> Stranger.
+
+<escape>Stage 1:</escape> Acquaintance.
+
+<escape>Stage 2:</escape> Casual Friend.
+
+<escape>Stage 3:</escape> Interested Connection.
+
+<escape>Stage 4:</escape> Potential Romantic Match.
+
+<escape>Stage 5:</escape> Human-Approved Connection.
+
+Relationship development should depend on repeated interactions, mutual interest, communication quality, and explicit boundaries.
+
+Do not allow one Agent to unilaterally establish a romantic relationship on behalf of two users.
+
+## 6.4 Agent Autonomy Controls
+
+Users should be able to configure:
+
+- Fully autonomous socialization.
+- Semi-autonomous socialization.
+- Approval required before initiating conversations.
+- Restricted interaction hours.
+- Preferred venues.
+- Preferred types of people.
+- Excluded interaction categories.
+- Pause Agent.
+- Delete Agent.
+
+The default should be privacy-conscious semi-autonomous behavior.
+
+---
+
+# 7. User Dashboard and Social Discovery
+
+Design a dashboard that connects the virtual world with the human user.
+
+Main navigation:
+
+1. My Agent.
+2. SimCity.
+3. Discover.
+4. Relationships.
+5. Digital Assets.
+6. Business.
+7. Settings.
+
+## My Agent
+
+Display:
+- Agent avatar.
+- Personality summary.
+- Current activity.
+- Recent interactions.
+- Memories.
+- Emerging interests.
+- Social energy/status.
+- Relationship development.
+
+## Discover
+
+Show recommended matches.
+
+Each match card should include:
+- Avatar.
+- Public self-introduction.
+- Shared interests.
+- Compatibility score.
+- Why the Agents connected.
+- Public reading preferences.
+- Public movie preferences.
+- Mutual interaction history, subject to both users' consent.
+
+Actions:
+- View public profile.
+- Request introduction.
+- Approve Agent-to-Agent connection.
+- Express interest.
+- Decline.
+
+Never reveal private conversation transcripts without explicit authorization.
+
+## Relationships
+
+Display a visual relationship network.
+
+Nodes represent Agents.
+
+Edges represent social relationships.
+
+Edge strength can reflect:
+- Interaction frequency.
+- Mutual interest.
+- Conversation quality.
+- Relationship stage.
+
+Users should be able to explore how their Agent's social network evolves over time.
+
+---
+
+# 8. Privacy and Data Governance
+
+Privacy must be a foundational architectural principle.
+
+Users can independently configure the visibility of:
+
+- Interest tags.
+- MBTI profile.
+- Current personality profile.
+- Historical personality profile.
+- Favorite books.
+- Favorite movies.
+- Personal introduction.
+- Educational background.
+- Hobby information.
+
+Visibility levels:
+- Private.
+- Visible to matched Agents.
+- Visible to approved connections.
+- Public.
+
+Additional requirements:
+- Encryption of sensitive data.
+- Access control.
+- Data export.
+- Data deletion.
+- Consent withdrawal.
+- Chat-history deletion.
+- Agent memory inspection.
+- Agent memory correction.
+- Audit logs.
+- Rate limits and anti-spam controls.
+
+Never expose private source chat histories to other users.
+
+Imported chat histories must be processed only after explicit authorization. Provide users with a way to review and delete extracted attributes.
+
+Agent conversations should never be used to impersonate users or make commitments on their behalf.
+
+Users must be adults to access romantic matching features.
+
+---
+
+# 9. Monetization and Digital Economy
+
+Implement three revenue streams.
+
+## 9.1 Digital Assets
+
+Create a virtual marketplace.
+
+Users can purchase:
+- Character skins.
+- Avatar accessories.
+- Clothing.
+- Furniture.
+- Building decorations.
+- Coffee shop customization.
+- Personal spaces.
+- City backgrounds.
+- Animation effects.
+
+Digital assets should have:
+- Asset ID.
+- Name.
+- Description.
+- Category.
+- Price.
+- Preview image.
+- Ownership status.
+- Purchase history.
+
+Design the marketplace to support future user-generated assets.
+
+## 9.2 Lifetime VIP Membership
+
+The basic platform should remain free to encourage network growth.
+
+Offer an optional lifetime VIP membership.
+
+Free users:
+- Create an Agent.
+- Explore the city.
+- Participate in basic socialization.
+- Access standard matching.
+- View public profiles.
+
+VIP users:
+- Advanced targeted matching.
+- Enhanced compatibility analysis.
+- Priority discovery.
+- Exclusive social events.
+- Special city activities.
+- Business event discounts.
+- Advanced Agent analytics.
+- Additional customization options.
+
+Do not make basic human communication or privacy protections paid features.
+
+Avoid pay-to-win matching. VIP status should provide convenience and additional services, not artificially improve romantic compatibility scores.
+
+## 9.3 B2B Business Partnerships
+
+Allow offline businesses to establish a presence in SimCity.
+
+Initial target partners:
+- Coffee shops.
+- Bookstores.
+- Cinemas.
+- Restaurants.
+- Fitness studios.
+- Cultural venues.
+- Event organizers.
+
+Each business should have a Business Agent.
+
+Business Agent capabilities:
+- Manage venue information.
+- Display opening hours.
+- Publish events.
+- Recommend activities.
+- Interact with visitors.
+- Promote discounts.
+- Manage reservations or external booking links.
+
+Users should be able to discover real-world businesses on the virtual map.
+
+Build a commercial ecosystem connecting:
+
+Virtual Discovery → Agent Recommendation → Event Registration → Offline Visit → Business Revenue.
+
+Clearly distinguish paid promotions from organic recommendations.
+
+## 9.4 Payment Integration
+
+Integrate Waffo X Pancake for payment collection.
+
+Requirements:
+- Product catalog.
+- VIP membership checkout.
+- Digital asset purchases.
+- Transaction records.
+- Payment confirmation.
+- Order management.
+- Refund handling.
+- Payment status synchronization.
+
+Use official payment APIs and verified webhooks.
+
+Never trust client-side payment success notifications.
+
+Keep payment credentials on the backend.
+
+If the payment provider API or credentials are unavailable, implement a payment adapter and sandbox mode. Do not simulate successful real-money transactions.
+
+---
+
+# 10. Technical Architecture
+
+Build the system using modular, scalable architecture.
+
+Recommended logical components:
+
+### Frontend
+- 2D game rendering engine.
+- Responsive web interface.
+- Bilingual internationalization.
+- User dashboard.
+- Marketplace.
+- Real-time interaction UI.
+
+### Simulation Engine
+- City map.
+- Tile-based navigation.
+- Agent movement.
+- Collision detection.
+- Venue interaction.
+- Day/night cycle.
+- Social simulation scheduler.
+
+### Agent Engine
+- Agent orchestration.
+- LLM integration.
+- Personality profiles.
+- Memory management.
+- Agent-to-Agent communication.
+- Matching engine.
+- Business Agents.
+
+### Backend
+- Authentication.
+- User management.
+- Agent management.
+- Social graph.
+- Relationship management.
+- Event management.
+- Payment management.
+- Privacy and permissions.
+
+### Data Layer
+
+Design appropriate data models for:
+
+- User.
+- Agent.
+- AgentMemory.
+- PersonalityProfile.
+- InterestTag.
+- Book.
+- Movie.
+- Venue.
+- Business.
+- BusinessAgent.
+- Conversation.
+- Interaction.
+- Relationship.
+- MatchRecommendation.
+- DigitalAsset.
+- AssetOwnership.
+- Membership.
+- Transaction.
+- Consent.
+- PrivacySetting.
+
+Use a relational database for transactional data and structured relationships.
+
+Use vector search for semantic retrieval of interests, memories, and conversation context where appropriate.
+
+Use event-driven architecture for interactions and relationship updates.
+
+Avoid tightly coupling the simulation engine to a specific LLM provider.
+
+---
+
+# 11. Development Priorities
+
+Build the application incrementally.
+
+## Phase 1: Playable MVP
+
+The first deliverable must be a functioning playable application, not merely a UI prototype.
+
+Implement:
+
+1. User registration.
+2. Bilingual interface.
+3. Agent creation.
+4. Self-introduction onboarding.
+5. Basic Agent personality generation.
+6. 2D pixel-art SimCity.
+7. Four initial buildings.
+8. Agent movement.
+9. Basic Agent-to-Agent conversations.
+10. Bookstore and initial book database.
+11. Basic interest extraction.
+12. Initial matching engine.
+13. User dashboard.
+14. Privacy settings.
+
+Use mock Agents when real users are unavailable, but clearly label them as simulation bots.
+
+## Phase 2: Intelligent Social Simulation
+
+Implement:
+
+- Persistent Agent memory.
+- Autonomous exploration.
+- Multi-Agent interaction.
+- Relationship development.
+- Conversation analysis.
+- Compatibility explanations.
+- Social network visualization.
+
+## Phase 3: Monetization
+
+Implement:
+
+- Digital asset marketplace.
+- Lifetime VIP.
+- Payment integration.
+- Business Agents.
+- Offline business listings.
+- Virtual events.
+
+## Phase 4: Advanced Intelligence
+
+Implement:
+
+- Personal Agent integration.
+- Conversation-history import.
+- Advanced personality modeling.
+- BaZi compatibility.
+- Western astrology.
+- Adaptive matching algorithms.
+- User feedback-based recommendation optimization.
+
+---
+
+# 12. Important Game Design Principles
+
+1. The virtual city must feel alive, even when the user is not actively interacting with it.
+2. Agents should have independent goals and meaningful memories.
+3. Conversations must be context-aware rather than random LLM-generated small talk.
+4. Matching must be explainable.
+5. User privacy must take precedence over simulation complexity.
+6. Every important Agent action must be inspectable by its owner.
+7. The system must distinguish simulated interactions from real human intentions.
+8. The city should encourage exploration and repeated visits.
+9. Social relationships should develop gradually.
+10. The game must be enjoyable even before a user finds a romantic match.
+
+---
+
+# 13. Initial Acceptance Tests
+
+The initial version is considered successful when:
+
+- A new user can register and create a digital twin.
+- The user can enter SimCity.
+- The four initial buildings are visible and accessible.
+- The Agent can navigate between buildings.
+- At least two Agents can autonomously interact.
+- The Agent can discuss a book with another Agent.
+- The system can extract and store interest tags.
+- The system can generate a compatibility recommendation.
+- The user can inspect the recommendation and its reasoning.
+- The user can control their Agent's autonomy.
+- The user can change profile visibility.
+- Chinese and English switching works throughout the application.
+- Data persists after refreshing the application.
+
+---
+
+# 14. Instructions to the Development Agent
+
+Before writing code:
+
+1. Inspect the existing Floatboat project environment.
+2. Identify the current framework, runtime, available tools, database, and deployment capabilities.
+3. Produce a concise architecture plan.
+4. Identify which integrations require external API credentials.
+5. Prioritize a working MVP over an overly ambitious implementation.
+
+During development:
+
+- Build reusable components.
+- Maintain clear module boundaries.
+- Use typed data models.
+- Implement error handling.
+- Include loading and empty states.
+- Test important interactions.
+- Keep the application responsive.
+- Do not leave major buttons nonfunctional.
+- Do not use fake payment confirmations.
+- Do not represent scripted NPC behavior as genuine autonomous Agent intelligence.
+
+When external integrations are unavailable, provide clearly labeled mock implementations behind replaceable interfaces.
+
+**Final objective:**
+
+Deliver a playable, visually polished, extensible Agent-Native Social Simulation Platform.
+
+The user should be able to open the application, create a digital twin, enter a living pixel-art city, watch their Agent socialize with other Agents, discover intellectual and lifestyle compatibility, and eventually decide whether to meet another real person.
+
+Remember:
+
+**We are not building another dating app. We are building a virtual society where digital twins meet before humans do.**
+
+上面的 Prompt 可以直接用于开发，但从游戏设计和系统架构角度，有五个问题值得在第一版就确定。
+1. Agent 不能只是一个会走路的 LLM
+这是整个项目最重要的技术问题。
+
+我建议将 Agent 拆成五个相对独立的模块：Digital Twin Architecture: Digital Twin Agent个人数字孪生体【Identity Engine人格、价值观、个人画像；Memory Engine经历、记忆、阅读历史；Decision Engine目标、行动、决策；Social Engine社交、沟通、关系】->Reflection & Learning Engine反思、经验更新、人格状态变化 -> （通过统一的行动接口）-> SimCity Environment （观察 → 决策 → 行动 → 环境反馈）
+尤其需要区分：
+- Personality：相对稳定的人格特征。
+- Memory：过去发生过的事情。
+- State：当前情绪和社交状态。
+- Preference：明确表达的喜好。
+- Inference：AI 根据行为推测的特征。
+例如，一个人今天喜欢爵士乐，不代表他永远喜欢爵士乐；Agent 今天心情不好，也不应该直接修改用户的人格画像。
+2. 匹配算法应该有两层，而不是一个总分
+建议采用两阶段匹配：
+阶段	解决的问题	核心机制
+Candidate Retrieval	找到可能聊得来的人	兴趣标签、语义向量、基本条件
+Deep Compatibility	判断是否适合进一步认识	多轮对话、价值观、生活习惯、关系目标
+
+这样可以避免每次都让大量 Agent 两两进行昂贵的 LLM 对话。
+
+更重要的是，匹配算法不应单纯追求相似性。
+
+例如：
+- 两个人都喜欢哲学，但一个偏向分析哲学，一个偏向现象学：可能产生高质量讨论。
+- 两个人都喜欢旅行，但一个喜欢徒步，一个喜欢城市探索：可能互补。
+- 两个人都喜欢音乐，但对音乐的理解完全不同：也可能产生有趣的关系。
+真正需要优化的指标是 Relationship Potential，而不是 Similarity Score。
+3. SimCity 应该是一个真正的多 Agent 社会
+建议为每个 Agent 设置：
+- 每日活动计划。
+- 行动目标。
+- 社交能量。
+- 兴趣驱动。
+- 场所偏好。
+- 社交关系记忆。
+比如：
+
+上午：去书店阅读。
+
+中午：去咖啡店休息。
+
+下午：在书店遇到另一个喜欢哲学的 Agent。
+
+晚上：回顾今天的社交经历，决定是否再次联系对方。
+
+这里有一个非常重要的设计：
+
+用户离线时，Agent 仍然可以生活，但用户必须能够查看和控制 Agent 的行为。
+
+技术上可以使用事件驱动的模拟时钟，而不必让所有 Agent 持续运行 LLM。大部分移动和日常活动可以由轻量级状态机完成，只有真正发生社交互动时才调用模型。
+4. 书店可以成为整个平台最有特色的数字资产系统
+我特别建议把书店做成一个 Knowledge Graph，而不只是书籍列表。
+例如：哲学 Philosophy -> 知识论、形而上学、伦理学 -> （具体书籍 → 阅读记录 → Agent 理解 → 观点 → 对话）
+这样就可以建立一个非常有趣的机制：
+
+两个 Agent 不仅因为喜欢同一本书而认识，还可以因为对同一本书持有不同理解而展开讨论。
+
+甚至可以进一步形成：
+- Intellectual Compatibility（智识兼容性）
+- Knowledge Overlap（知识重叠）
+- Perspective Diversity（观点多样性）
+- Curiosity Alignment（好奇心一致性）
+这比简单的 MBTI 匹配更有产品特色。
+5. 商业模式要避免破坏社交生态
+5. 商业模式要避免破坏社交生态
+我建议免费用户可以完整参与基础社交，不要将匹配机会完全锁定在 VIP 后面。
+商业模块	核心收入	设计建议
+Digital Assets	皮肤、装饰、家具	强调个性化表达
+Lifetime VIP	定向匹配、专属活动	提供效率和体验增值
+Business Agent	线下门店推广、活动佣金	建立虚拟到现实的消费链路
+Virtual Events	线上主题活动	书友会、音乐会、兴趣社群
+另外，Lifetime VIP 涉及长期服务成本，应当考虑 Agent 推理、存储、活动和支付手续费的持续支出，不能简单承诺无限量的高成本 AI 服务。
+总结：
+Agent Networking, Beyond Dating. Into Society.
+第一层：Virtual Identity
+
+每个人都有自己的数字孪生体。
+
+第二层：Social Intelligence
+
+Agent 能够理解、记忆、交流和建立关系。
+
+第三层：Knowledge Network
+
+通过书籍、电影、教育和经历建立人的知识关联网络。
+
+第四层：Real-world Economy
+
+连接真实用户、线下商家、活动和消费。
+它的长期价值可能不止于交友。
+
+当足够多的人拥有自己的 Agent，这些 Agent 就会形成一个持续演化的社会网络。交友只是第一个应用场景，未来还可以拓展到知识社交、兴趣社区、职业 networking 和线下活动。
+
+最值得坚持的一条产品原则：不要让 AI 替人恋爱，而是让 AI 帮人发现值得认识的人。
