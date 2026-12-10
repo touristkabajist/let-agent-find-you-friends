@@ -58,10 +58,26 @@ UI设计：
 2. 
 
 
-## 公司孪生 Business Agent（以下简称BA）：
-1. 信息管理：
-2. 功能模块：
-                                                        
+## 公司孪生 Business Agent（以下简称BA）：为线下商家提供 Business Agent 创建入口。
+1. 商家可以创建自己的数字化商业实体，配置：
+   - 商家名称、品牌、Logo。
+   - 商家类别及地理位置。
+   - 店铺照片及介绍。
+   - 商品和服务目录。
+   - 价格区间。
+   - 营业时间。
+   - 促销信息。
+   - 优惠券和活动。
+   - 目标客户群体。
+   - 联系方式及预约方式。
+2. 商家可以自主配置 Business Agent 的行为：
+   - 自动介绍店铺。
+   - 回答商品和服务相关问题。
+   - 推荐适合客户的商品。
+   - 发布线下活动。
+   - 提供优惠券。
+   - 接收预约和活动报名。
+   - 统计客户互动与转化情况。                                                     
 3. 虚构4个BA：
    - 餐厅。agent自动模式下，以饮食为切入点进行不超过30轮的对话。
    - 书店。agent自动模式下，以书籍为切入点进行不超过30轮的对话。
@@ -82,7 +98,6 @@ UI设计：
 ### 盈利部分设计（Monetization & Business Ecosystem）
 
 #### 一、角色与开发目标
-
 你是一名资深互联网产品架构师、商业化产品经理、全栈工程师和 UI/UX 设计师。请为 Simcity 设计并开发一套完整的商业化系统（Monetization System）。Simcity 是一个由真实用户的数字孪生 Agent 组成的 2D 社会模拟城市。Personal Agent 可以代表用户在虚拟城市中自主社交、寻找朋友和潜在伴侣；Business Agent 则代表线下商家提供商品、服务和活动。
 商业化系统的核心理念：**Let agents socialize, let humans connect, and let businesses grow.**
 通过 Personal Agent 与 Business Agent 的协作，实现线上社交、兴趣匹配、商业推荐、线下消费和活动组织的闭环。
@@ -187,46 +202,12 @@ D. 身份权益
 
 ---
 
-## 四、模块三：精准广告与商业生态（Agent-based Advertising & Commerce）
-
-### 1. 产品定位
-
-Simcity 不采用传统的无差别广告投放模式，而是构建基于兴趣、行为和场景的 Agent 商业网络。
-
-核心理念：
-
-**Personal Agent meets Business Agent.**
-
-Personal Agent 代表用户表达兴趣和消费需求；Business Agent 代表商家介绍产品、服务和活动。
-
-双方可以在获得用户授权的前提下自主沟通，帮助用户发现适合自己的线下商家和活动。
-
-### 2. Business Agent 商家入驻
-
-为线下商家提供 Business Agent 创建入口。
-
-商家可以创建自己的数字化商业实体，配置：
-
-- 商家名称、品牌、Logo。
-- 商家类别及地理位置。
-- 店铺照片及介绍。
-- 商品和服务目录。
-- 价格区间。
-- 营业时间。
-- 促销信息。
-- 优惠券和活动。
-- 目标客户群体。
-- 联系方式及预约方式。
-
-商家可以自主配置 Business Agent 的行为：
-
-- 自动介绍店铺。
-- 回答商品和服务相关问题。
-- 推荐适合客户的商品。
-- 发布线下活动。
-- 提供优惠券。
-- 接收预约和活动报名。
-- 统计客户互动与转化情况。
+#### 四、模块三：精准广告与商业生态（Agent-based Advertising & Commerce）
+1. 产品定位:Simcity 不采用传统的无差别广告投放模式，而是构建基于兴趣、行为和场景的 Agent 商业网络。
+2. 核心理念：Personal Agent meets Business Agent.
+   Personal Agent 代表用户表达兴趣和消费需求；Business Agent 代表商家介绍产品、服务和活动。
+   双方可以在获得用户授权的前提下自主沟通，帮助用户发现适合自己的线下商家和活动。
+3. Business Agent 商家入驻
 
 ### 3. Simcity 城市地图商业展示
 
